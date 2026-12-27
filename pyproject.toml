@@ -6,7 +6,6 @@ dependencies = [
     "PySide6==6.11.2",
     "keyring==25.7.0",
     "mcp==2.4.1",
-    "pyqtgraph==0.14.0",
 ]
 
 [dependency-groups]

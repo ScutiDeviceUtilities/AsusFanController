@@ -7,7 +7,7 @@ import os
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ICON = "src/asusfancontrol/assets/fan.ico"
-QT = ("pyside6", "shiboken6", "qt6", "pyqtgraph")
+QT = ("pyside6", "shiboken6", "qt6")
 
 # build.ps1 makes the pages first; without them the window stays empty.
 if not os.path.isfile("frontend/dist/index.html"):
