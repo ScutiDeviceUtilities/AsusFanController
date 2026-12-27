@@ -12,7 +12,7 @@
 ; Never change AppId: Setup finds an installed copy by it.
 AppId=ASUS Fan Controller
 AppName=ASUS Fan Controller
-AppVersion=0.1.9
+AppVersion=0.1.10
 DefaultDirName={autopf}\{#AppFolder}
 ; Asked at the first install and when the app is moved. installer_engine.iss refuses a folder that normal users can change.
 DisableDirPage=no
