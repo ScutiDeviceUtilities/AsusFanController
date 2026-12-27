@@ -10,6 +10,7 @@ import CurveEditor from './CurveEditor.vue'
 import FanControlDialog from './FanControlDialog.vue'
 import ManualPanel from './ManualPanel.vue'
 import { addBetween, addPoint, cleaned, movePoint, removePoint, speedAt } from './curve-points'
+import { reportText } from './report-text'
 import { throttle } from './throttle'
 
 // jsdom does not open dialogs. This must exist before dialog-motion.ts wraps it.
@@ -44,6 +45,15 @@ test('curve changes always give what the engine takes', () => {
   expect(cleaned([[80, 100], [40, 20], [40, 30], [105, 90]])).toEqual([[40, 30], [80, 100], [100, 90]])
   expect(cleaned([[40, 20]]).length).toBeGreaterThan(1)
   expect([10, 50, 60, 95].map((temp) => speedAt(CURVE, temp))).toEqual([20, 35, 50, 100])
+})
+
+test('the report names the facts and what an agent needs to help', async () => {
+  const answer = demoApi(0).getReport(), engine = await sample()
+  const text = reportText(await answer, { ...engine, hasGpuSensor: false, gpuTemp: null })
+  expect(text).toContain('Fans: CPU fan, GPU fan')
+  expect(text).toContain('GPU: no NVIDIA GPU found')
+  expect(text).toContain('CPU fan: 2,520 RPM, 40 % (estimated)')
+  expect(text).toContain('Fan count = 2')
 })
 
 test('throttle sends the first and the last value', () => {

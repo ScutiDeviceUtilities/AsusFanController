@@ -137,6 +137,7 @@ class Fans:
     def get_cpu_temp(self): return 50
     def get_fan_speeds(self): return [1, 2]
     def set_fan_speed(self, fan, pct): pass
+    def report(self): return {}
     def set_auto(self):
         if self.ending and sys.argv[3] == "bad": raise OSError("no")
 

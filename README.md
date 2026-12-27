@@ -42,6 +42,7 @@ copies it from the local ASUS driver store at every start, see
   range of CPU or GPU temperature, with brightness and smooth changes
 - Built-in presets (Silent, Balanced, Performance, Turbo) and your own
 - Temperature and speed of the last hour in one graph with zoom, also recorded while the window is minimized or in the tray
+- A hardware report to copy when the fans do not act as they should
 - Start with Windows, in the tray
 
 ## Install
@@ -166,6 +167,7 @@ src/asusfancontrol/
   aura.py            colours the keyboard through Armoury Crate's Aura SDK
   light_worker.py    runs the keyboard light (keyboard_light.py) on its own thread
   gpu_sensor.py      temperature of an NVIDIA GPU, read by the engine
+  laptop.py          model and BIOS version, for the hardware report
   fan_state.py       newest engine state, for the pages and the tray
   app_api.py         methods the pages may call
   agent_tools.py     what AI agents may do

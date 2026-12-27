@@ -10,4 +10,5 @@ export const NAV = [
   { to: '/keyboard', label: 'Keyboard', icon: 'keyboard' },
   { to: '/settings', label: 'Settings', icon: 'gear' },
   { to: '/mcp', label: 'MCP', icon: 'blocks' },
+  { to: '/hardware', label: 'Hardware', icon: 'pulse' },
 ]

@@ -205,6 +205,39 @@ class TestEnsureDriverLibrary:
             fan_control.ensure_driver_library()
 
 
+class TestReport:
+    @pytest.fixture(autouse=True)
+    def store(self, monkeypatch):
+        folder = r"C:\Windows\asussci2.inf_amd64_1a2b\ASUSSystemAnalysis\AsusWinIO64.dll"
+        monkeypatch.setattr(fan_control.glob, "glob", lambda _pattern: [folder])
+
+    def test_only_reads(self):
+        controller, library = _controller()
+        report = controller.report()
+        assert library.calls == [("initialize",), ("select", 0), ("select", 1)]
+        assert (report["fans"], report["driver"], report["error"]) == (2, True, "")
+        assert report["answers"] == [
+            {"name": "Driver folder", "raw": "asussci2.inf_amd64_1a2b"},
+            {"name": "Fan count", "raw": "2"},
+            {"name": "CPU temperature", "raw": "55"},
+            {"name": "Fan 1 RPM", "raw": "2000"},
+            {"name": "Fan 2 RPM", "raw": "2100"},
+        ]
+
+    @pytest.mark.parametrize("count, temp, error", [(-1, 55, "no fans"), (0, 55, "no fans"), (2, 0, "no CPU temp")])
+    def test_bad_answers_are_shown_and_named(self, count, temp, error):
+        report = _controller(FakeLibrary(count, temp=temp))[0].report()
+        assert error in report["error"] and {"name": "Fan count", "raw": str(count)} in report["answers"]
+
+    @pytest.mark.parametrize("path", [r"C:\Users\Jane Doe\x\AsusWinIO64.dll", r"C:\\Users\\Jane Doe\\AsusWinIO64.dll"])
+    def test_a_driver_that_does_not_load_names_no_folder(self, path):
+        def refuse():
+            raise OSError(f"Could not find module '{path}'")
+
+        report = _controller(loader=refuse)[0].report()
+        assert report["error"].endswith("Could not find module 'AsusWinIO64.dll'") and report["fans"] == 0
+
+
 class TestRefreshDriverLibrary:
     @pytest.fixture
     def store(self, tmp_path, monkeypatch):

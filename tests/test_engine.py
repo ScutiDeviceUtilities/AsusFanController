@@ -38,6 +38,9 @@ class FakeFans:
         self._check("auto")
         self.calls.append("auto")
 
+    def report(self):
+        return {"model": "ROG"}
+
 
 class FakeGpu:
     found = True
@@ -319,6 +322,9 @@ class TestControl:
         assert rig.state["fans"][0] == {"rpm": 3150, "pct": 50, "estimated": True}
         rig.do("set_speed", fan=0, pct=70)
         assert rig.state["fans"][0] == {"rpm": 3150, "pct": 70, "estimated": False}
+
+    def test_report_is_answered(self, rig):
+        assert rig.do("report") == {"model": "ROG"}
 
     def test_changes_survive_a_restart(self, rig, tmp_path):
         rig.do("save_preset", name="Mine", speeds=[35, 45])

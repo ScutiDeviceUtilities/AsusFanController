@@ -20,6 +20,9 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
     def ask(method: str, **args: Any) -> Later:
         return Later(partial(client.call, method, args))
 
+    def report() -> Later:
+        return ask("report")
+
     def set_mode(mode: Literal["automatic", "custom"]) -> Later:
         return ask("set_mode", mode=mode)
 
@@ -67,6 +70,7 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
     return {
         "state": fans.view,
         "history": history.view,
+        "report": report,
         "set_mode": set_mode,
         "set_speed": set_speed,
         "apply_preset": apply_preset,

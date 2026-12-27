@@ -46,6 +46,8 @@ class Fans(Protocol):
 
     def set_auto(self) -> None: ...
 
+    def report(self) -> dict[str, Any]: ...
+
 
 class Gpu(Protocol):
     @property
@@ -94,7 +96,8 @@ class FanEngine:
         self.beats = 0  # changes while the engine thread is alive
         self._state = self._build_state()
 
-        self._methods: dict[str, Callable[..., None]] = {
+        self._methods: dict[str, Callable[..., Any]] = {
+            "report": fans.report,
             "set_mode": self._set_mode,
             "set_speed": self._set_speed,
             "apply_preset": self._apply_preset,

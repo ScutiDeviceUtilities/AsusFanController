@@ -52,6 +52,16 @@ export interface AppState { engine: EngineState | null }
 
 export interface Reading { at: number; temp: number; gpu: number | null; rpms: number[] }
 
+export interface HardwareReport {
+  model: string
+  bios: string
+  /** ASUS's fan driver is on this PC. */
+  driver: boolean
+  fans: number
+  error: string
+  answers: { name: string; raw: string }[]
+}
+
 export interface Settings { autostart: boolean }
 
 export interface Update { latest: string; newer: boolean }
@@ -68,6 +78,8 @@ export interface Api {
   getState(): Promise<AppState>
   /** The last hour, also from while the page was closed. */
   getHistory(): Promise<Reading[]>
+  /** Reads the hardware again; changes nothing. */
+  getReport(): Promise<HardwareReport>
   setMode(mode: 'automatic' | 'custom'): Promise<void>
   setSpeed(fan: number, pct: number): Promise<void>
   applyPreset(name: string): Promise<void>
@@ -99,6 +111,7 @@ export function hostApi({ call, on }: Host): Api {
   return {
     getState: () => call('state'),
     getHistory: () => call('history'),
+    getReport: () => call('report'),
     setMode: (mode) => call('set_mode', { mode }),
     setSpeed: (fan, pct) => call('set_speed', { fan, pct }),
     applyPreset: (name) => call('apply_preset', { name }),

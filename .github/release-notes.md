@@ -1,6 +1,6 @@
 Controls the fans of ASUS laptops. Needs Windows 10 or 11 (64-bit) and MyASUS.
 
-The installer and the portable version have not yet been tested with real fans.
+The installer and the portable version have not yet been tested with real fans. When something is wrong, copy the report on the Hardware page and send it along.
 
 ## Keyboard light: not yet tested on an ASUS laptop
 The Keyboard page colours the keyboard by temperature. It is off at first and needs Armoury Crate, because it goes through ASUS's own Aura SDK. While it is on, effects of other Aura devices may pause; turn it off or quit the app and Armoury Crate gets the lights back. On some laptops Armoury Crate does not offer the keyboard to other apps, and the page then says so.

@@ -139,6 +139,7 @@ def _lighting(args: Args, _state: State) -> None:
 # method: (argument names, check)
 COMMANDS: dict[str, tuple[set[str], Callable[[Args, State], None]]] = {
     "state": (set(), _no_args),
+    "report": (set(), _no_args),
     "stop": (set(), _no_args),
     "set_mode": ({"mode"}, _mode),
     "set_speed": ({"fan", "pct"}, _speed),

@@ -32,6 +32,7 @@ LIGHT = {"enabled": True, "source": "cpu", "transition": True, "brightness": 80,
          "ranges": [[0, "#0050ff"], [50, "#00ff40"]], "gauge": [[40, "#00d060"], [90, "#ff0000"]]}
 GOOD = [
     ("set_lighting", LIGHT),
+    ("report", {}),
     ("set_mode", {"mode": "custom"}),
     ("set_speed", {"fan": 1, "pct": 0}),
     ("set_speed", {"fan": 0, "pct": 100}),

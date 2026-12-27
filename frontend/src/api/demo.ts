@@ -1,12 +1,17 @@
 import { DEMO_HISTORY } from './demo-history'
 import { DEFAULT_GAUGE } from '../gauge/gauge-colors'
-import type { Api, AppState, EngineState, Events, Mcp, Preset, Settings } from './api'
+import type { Api, AppState, EngineState, Events, HardwareReport, Mcp, Preset, Settings } from './api'
 import { ApiError } from './host'
 
 export type DemoCase = 'fans' | 'missing' | 'starting' | 'hot'
 
 const LEVELS = { Silent: 30, Balanced: 50, Performance: 75, Turbo: 100 }
 const MAX_RPM = 6300
+
+const REPORT: HardwareReport = {
+  model: 'ASUSTeK COMPUTER INC. ROG Zephyrus G14 GA401IV', bios: 'GA401IV.219', driver: true, fans: 2, error: '',
+  answers: [{ name: 'Driver folder', raw: 'asussci2.inf_amd64_1a2b3c4d5e6f7a8b' }, { name: 'Fan count', raw: '2' }, { name: 'CPU temperature', raw: '58' }, { name: 'Fan 1 RPM', raw: '2520' }, { name: 'Fan 2 RPM', raw: '2650' }],
+}
 
 const sampleMcp = (): Mcp => ({
   enabled: false, running: false, error: '', url: 'http://127.0.0.1:26514/mcp',
@@ -56,6 +61,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
   return {
     getState: async () => { await wait(); return state() },
     getHistory: async () => { await wait(); return engine.ready ? DEMO_HISTORY : [] },
+    getReport: async () => { await wait(); if (sample === 'missing') throw new ApiError('offline', 'The fan engine is not running.'); return sample === 'starting' ? { ...REPORT, driver: false, fans: 0, answers: [], error: engine.error } : REPORT },
     setMode: async (mode) => { await reach(); show({ mode, preset: null, fans: engine.fans.map((fan) => ({ ...fan, estimated: mode === 'automatic' })) }) },
     setSpeed: async (fan, pct) => { await reach(); run(engine.fans.map((one, n) => n === fan ? pct : one.pct), null) },
     applyPreset: async (name) => { await reach(); run(engine.presets.find((preset) => preset.name === name)!.speeds, name) },

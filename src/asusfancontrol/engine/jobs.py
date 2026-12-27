@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import Future
-from typing import Callable
+from typing import Any, Callable
 
 
 class JobQueue:
     def __init__(self) -> None:
-        self._jobs: list[tuple[Future, Callable[[], None]]] = []
+        self._jobs: list[tuple[Future, Callable[[], Any]]] = []
         self._lock = threading.Lock()
         self._closed = False
 
-    def add(self, job: Callable[[], None]) -> Future:
+    def add(self, job: Callable[[], Any]) -> Future:
         """The future is cancelled when the queue is closed before the job ran."""
         future: Future = Future()
         with self._lock:
@@ -27,20 +27,19 @@ class JobQueue:
         """Run what is waiting. before_reply is called once, before any future is resolved."""
         with self._lock:
             jobs, self._jobs = self._jobs, []
-        done: list[tuple[Future, Exception | None]] = []
+        done: list[tuple[Future, Any, Exception | None]] = []
         for future, job in jobs:
             if not future.set_running_or_notify_cancel():
                 continue
             try:
-                job()
-                done.append((future, None))
+                done.append((future, job(), None))
             except Exception as exc:  # noqa: BLE001 - goes to the caller
-                done.append((future, exc))
+                done.append((future, None, exc))
         if done:
             before_reply()
-        for future, error in done:
+        for future, value, error in done:
             if error is None:
-                future.set_result(None)
+                future.set_result(value)
             else:
                 future.set_exception(error)
         return bool(done)

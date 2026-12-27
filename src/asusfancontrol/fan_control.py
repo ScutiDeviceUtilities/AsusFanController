@@ -17,12 +17,14 @@ import atexit
 import ctypes
 import glob
 import os
+import re
 import shutil
 import threading
 import time
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Any, Callable, Protocol
 
+from .laptop import bios_version, model_name
 from .paths import assets_dir
 
 # AsusWinIO64.dll is (c) ASUSTeK and not ours to redistribute, so it is not
@@ -239,6 +241,35 @@ class FanController:
                     time.sleep(self._inter_fan_delay_s)
                 self._write_duty(library, fan_id, 0)
 
+    def report(self) -> dict[str, Any]:
+        """What the driver answers, for the Hardware page. Only reads; holds nothing that names the user or the PC."""
+        drivers = driver_store_matches()
+        answers = [("Driver folder", Path(path).parent.parent.name) for path in drivers]
+        fans, error = 0, ""
+        try:
+            with self._lock:
+                library = self._lib()
+                count, temp = library.fan_count(), library.cpu_temp()
+                answers += [("Fan count", str(count)), ("CPU temperature", str(temp))]
+                fans = max(0, count)
+                for fan_id in range(fans):
+                    library.select_fan(fan_id)
+                    answers.append((f"Fan {fan_id + 1} RPM", str(library.fan_rpm())))
+            if count < 1:
+                error = "The driver found no fans."
+            elif temp <= 0:
+                error = "The driver gave no CPU temperature."
+        except (FanControlError, OSError) as exc:
+            error = _without_folders(str(exc))
+        return {
+            "model": model_name(),
+            "bios": bios_version(),
+            "driver": bool(drivers),
+            "fans": fans,
+            "error": error,
+            "answers": [{"name": name, "raw": raw} for name, raw in answers],
+        }
+
     def shutdown(self) -> None:
         with self._lock:
             if self._library is not None:
@@ -250,6 +281,11 @@ class FanController:
         library.select_fan(fan_id)
         library.set_test_mode(duty > 0)
         library.set_pwm_duty(duty)
+
+
+def _without_folders(message: str) -> str:
+    """Folder names can hold the name of the user."""
+    return re.sub(r"[A-Za-z]:\\[^'\":]*\\", "", message)
 
 
 def _load_default_library() -> WinIoLibrary:
