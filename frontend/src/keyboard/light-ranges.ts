@@ -1,4 +1,4 @@
-import type { LightRange } from '../api/api'
+import type { LightRange, Lighting } from '../api/api'
 
 export const HIGHEST = 100
 /** The engine takes no fewer and no more. */
@@ -50,3 +50,10 @@ export const shownColor = (color: string) => `color-mix(in oklab, ${color} 82%, 
 
 export const rangeName = (ranges: LightRange[], index: number) =>
   !index ? `Below ${ranges[1][0]} °C` : index === ranges.length - 1 ? `${ranges[index][0]} °C and hotter` : `${ranges[index][0]} to ${ranges[index + 1][0] - 1} °C`
+
+/** The chips that colour the keyboard now, from left to right. */
+export function leaders(source: Lighting['source'], cpu: number | null, gpu: number | null): { chip: string; temp: number | null }[] {
+  const chips = [{ chip: 'CPU', temp: cpu }, { chip: 'GPU', temp: gpu }]
+  if (source === 'auto' && gpu !== null) return chips
+  return [chips[source === 'gpu' ? 1 : 0]]
+}

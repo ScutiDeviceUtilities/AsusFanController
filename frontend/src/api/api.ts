@@ -14,7 +14,7 @@ export type CurvePoint = [temp: number, speed: number]
 export type LightRange = [start: number, color: string]
 export interface Lighting {
   enabled: boolean
-  source: 'cpu' | 'gpu'
+  source: 'cpu' | 'gpu' | 'auto'
   /** Fades from one colour to the next. */
   transition: boolean
   brightness: number

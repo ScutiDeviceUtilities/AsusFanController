@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { Lighting } from '../api/api'
 import { colorAt, gradientOf, stepsOf } from '../gauge/gauge-colors'
 import { celsius } from '../lib/units'
 import SelectMenu from '../ui/SelectMenu.vue'
 import { shownColor } from './light-ranges'
+import type { leaders } from './light-ranges'
 
-const props = defineProps<{ light: Lighting; temp: number | null; disabled?: boolean }>()
+defineProps<{ light: Lighting; chips: ReturnType<typeof leaders>; disabled?: boolean }>()
 const emit = defineEmits<{ save: [part: Partial<Lighting>] }>()
-const SOURCES = [{ value: 'cpu', label: 'By CPU temperature' }, { value: 'gpu', label: 'By GPU temperature' }]
+const SOURCES = [{ value: 'auto', label: 'CPU left, GPU right' }, { value: 'cpu', label: 'By CPU temperature' }, { value: 'gpu', label: 'By GPU temperature' }]
 const CHOICES = [{ own: false, title: 'Same as the gauges', text: 'Changes with them' }, { own: true, title: 'My own colours', text: 'Its own colours and ranges' }]
-const at = computed(() => Math.min(100, Math.max(0, props.temp ?? 0)))
+const at = (temp: number | null) => Math.min(100, Math.max(0, temp ?? 0))
 </script>
 
 <template>
@@ -27,9 +27,9 @@ const at = computed(() => Math.min(100, Math.max(0, props.temp ?? 0)))
       </label>
     </fieldset>
     <template v-if="!light.own">
-      <div class="now">
-        <div class="bar" aria-hidden="true"><i :style="{ background: gradientOf(light.gauge) }" /><b :style="{ left: `${at}%`, background: shownColor(colorAt(light.gauge, at)) }" /></div>
-        <span class="number">{{ light.source.toUpperCase() }} {{ temp === null ? 'cold' : celsius(temp) }}</span>
+      <div v-for="{ chip, temp } in chips" :key="chip" class="now">
+        <div class="bar" aria-hidden="true"><i :style="{ background: gradientOf(light.gauge) }" /><b :style="{ left: `${at(temp)}%`, background: shownColor(colorAt(light.gauge, at(temp))) }" /></div>
+        <span class="number">{{ chip }} {{ temp === null ? 'cold' : celsius(temp) }}</span>
       </div>
       <p class="hint">The keyboard has the same blended colour as the ring of the dial. <RouterLink to="/settings">Change the gauge colours</RouterLink></p>
     </template>
@@ -42,6 +42,7 @@ const at = computed(() => Math.min(100, Math.max(0, props.temp ?? 0)))
 .choice-card { padding: 14px 12px; border: 1px solid transparent; }
 .choice-card:has(input:checked) { border-color: var(--accent); }
 .choice-card > i { height: 6px; margin-block-end: 10px; border-radius: 999px; }
+.now .number { min-width: 9ch; }
 .now { display: flex; align-items: center; gap: 24px; min-height: 32px; font-weight: 600; }
 .bar { position: relative; flex: 1; height: 6px; margin-inline-start: 10px; }
 .bar > i { position: absolute; inset: 0; border-radius: 999px; }

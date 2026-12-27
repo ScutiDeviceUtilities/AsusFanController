@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field, fields
 from typing import Any
 
-SOURCES = ("cpu", "gpu")
+SOURCES = ("cpu", "gpu", "auto")
 # First temperature and colour of each range; the last one has no end.
 DEFAULT_RANGES = [(0, "#0050ff"), (50, "#00ff40"), (65, "#ffd000"), (75, "#ff5000"), (85, "#ff0000")]
 # Temperature at which each colour of the gauges is pure. In between they blend.
@@ -51,7 +51,7 @@ def _good_ranges(value: Any) -> bool:
 
 CHECKS = {
     "enabled": (lambda value: isinstance(value, bool), "The light must be on or off."),
-    "source": (lambda value: isinstance(value, str) and value in SOURCES, "The light follows cpu or gpu."),
+    "source": (lambda value: isinstance(value, str) and value in SOURCES, "The light follows cpu, gpu or auto."),
     "transition": (lambda value: isinstance(value, bool), "Smooth colour changes must be on or off."),
     "brightness": (lambda value: _whole(value, 0, 100), "The brightness must be a whole number from 0 to 100."),
     "own": (lambda value: isinstance(value, bool), "The keyboard has its own colours or those of the gauges."),

@@ -24,8 +24,8 @@ class FakeKeyboard:
             raise AuraError("no light")
         self.calls.append("on")
 
-    def paint(self, color):
-        self.calls.append(color)
+    def paint(self, left, right):
+        self.calls.append(left if left == right else (left, right))
 
     def release(self):
         self.calls.append("released")
@@ -39,9 +39,9 @@ class Rig:
         self.keyboard = FakeKeyboard()
         self.worker = LightWorker(self.keyboard, lambda: self.now)
 
-    def follow(self, temp, gap=2.0, **values):
+    def follow(self, temp, gpu=None, gap=2.0, **values):
         self.now += gap
-        self.worker.follow(Lighting(**{**LIGHT, **values}), temp)
+        self.worker.follow(Lighting(**{**LIGHT, **values}), temp, gpu)
         return self.worker.step()
 
 
@@ -50,6 +50,23 @@ def test_the_colour_follows_the_temperature():
     for temp in (40, 41, 55, 90):
         rig.follow(temp)
     assert rig.keyboard.calls == ["on", BLUE, GREEN, RED]
+
+
+def test_each_half_follows_its_chip_while_the_gpu_is_on():
+    rig = Rig()
+    rig.follow(40, 55, source="auto")
+    rig.follow(55, 55, source="auto")
+    rig.follow(55, 90, source="auto")
+    rig.follow(90, None, source="auto")
+    assert rig.keyboard.calls == ["on", (BLUE, GREEN), GREEN, (GREEN, RED), RED]
+
+
+def test_one_chip_colours_both_halves_and_a_gpu_that_is_off_is_cold():
+    rig = Rig()
+    rig.follow(90, 55)
+    rig.follow(90, 55, source="gpu")
+    rig.follow(90, None, source="gpu")
+    assert rig.keyboard.calls == ["on", RED, GREEN, BLUE]
 
 
 def test_a_smooth_change_takes_one_second():
@@ -142,8 +159,9 @@ class Lights(list):
 class Device:
     Name = "Device"
 
-    def __init__(self, kind, applied):
-        self.Type, self.Lights, self._applied = kind, Lights([Light(), Light()]), applied
+    def __init__(self, kind, applied, count=2, width=2):
+        self.Type, self.Width, self._applied = kind, width, applied
+        self.Lights = Lights(Light() for _ in range(count))
 
     def Apply(self):
         self._applied.append((self.Type, [light.color for light in self.Lights]))
@@ -168,10 +186,22 @@ def test_only_keyboards_are_coloured_red_in_the_lowest_byte():
     sdk = Sdk(0x81001, 0x90000)  # a four-zone laptop keyboard and a mouse
     keyboard = AuraKeyboard(lambda: sdk)
     keyboard.light_up()
-    keyboard.paint((1, 2, 3))
+    keyboard.paint((1, 2, 3), (1, 2, 3))
     keyboard.release()
     keyboard.release()
     assert sdk.log == ["taken", (0x81001, [0x030201] * 2), "released"]
+
+
+@pytest.mark.parametrize(("count", "width", "shown"), [
+    (4, 4, "LLRR"), (4, 0, "LLRR"), (4, 1, "LLRR"), (1, 1, "L"), (6, 3, "LLRLLR"), (8, 4, "LLRRLLRR"),
+])
+def test_the_right_half_is_found_in_every_row(count, width, shown):
+    sdk = Sdk()
+    sdk._devices = [Device(0x81000, sdk.log, count, width)]
+    keyboard = AuraKeyboard(lambda: sdk)
+    keyboard.light_up()
+    keyboard.paint((1, 0, 0), (2, 0, 0))
+    assert "".join("_LR"[color] for color in sdk.log[-1][1]) == shown
 
 
 def test_without_a_keyboard_the_other_lights_are_soon_left_alone():

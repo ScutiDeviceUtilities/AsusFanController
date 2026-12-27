@@ -3,6 +3,7 @@ import { computed, useId } from 'vue'
 import EngineNotice from '../fans/EngineNotice.vue'
 import { useEngine } from '../fans/useEngine'
 import ColorChoice from '../keyboard/ColorChoice.vue'
+import { leaders } from '../keyboard/light-ranges'
 import LightRangePanel from '../keyboard/LightRangePanel.vue'
 import { useLighting } from '../keyboard/useLighting'
 import AlertBox from '../ui/AlertBox.vue'
@@ -11,7 +12,7 @@ import RangeSlider from '../ui/RangeSlider.vue'
 const id = useId()
 const { last, loading, usable } = useEngine()
 const { light, brightness, error, save } = useLighting()
-const temp = computed(() => (light.value?.source === 'gpu' ? last.value?.gpuTemp : last.value?.temp) ?? null)
+const chips = computed(() => leaders(light.value?.source ?? 'cpu', last.value?.temp ?? null, last.value?.gpuTemp ?? null))
 const isOn = (event: Event) => (event.target as HTMLInputElement).checked
 </script>
 
@@ -34,11 +35,12 @@ const isOn = (event: Event) => (event.target as HTMLInputElement).checked
               <output class="number" :for="`${id}-brightness`">{{ brightness }} %</output>
             </div>
           </div>
-          <p class="hint">A GPU that is off counts as cold. Its temperature needs an NVIDIA GPU.</p>
+          <p v-if="light.source === 'auto'" class="hint">The left half follows the CPU, the right half the GPU. While the GPU is off, or on a keyboard with one light, the whole keyboard follows the CPU. The GPU temperature needs an NVIDIA GPU.</p>
+          <p v-else-if="light.source === 'gpu'" class="hint">While the GPU is off, it counts as cold. Its temperature needs an NVIDIA GPU.</p>
         </section>
         <div class="side">
-          <ColorChoice :light="light" :temp="temp" :disabled="!usable" @save="save" />
-          <LightRangePanel v-if="light.own" :ranges="light.ranges" :temp="temp" :chip="light.source.toUpperCase()" :disabled="!usable" @save="save({ ranges: $event })" />
+          <ColorChoice :light="light" :chips="chips" :disabled="!usable" @save="save" />
+          <LightRangePanel v-if="light.own" :ranges="light.ranges" :temp="chips[0].temp" :chip="chips[0].chip" :disabled="!usable" @save="save({ ranges: $event })" />
         </div>
       </div>
     </template>

@@ -30,8 +30,7 @@ class FanState(QObject):
         """With what this program knows itself: the engine reads no GPU and colours no keyboard."""
         gpu_temp, light = self._gpu.temp, Lighting(**engine["lighting"])
         if engine["temp"] is not None:
-            # A GPU that is off counts as cold.
-            self._light.follow(light, engine["temp"] if light.source == "cpu" else gpu_temp or 0)
+            self._light.follow(light, engine["temp"], gpu_temp)
         return {**engine, "gpuTemp": gpu_temp, "hasGpuSensor": self._gpu.found,
                 "lighting": {**engine["lighting"], "error": self._light.error}}
 

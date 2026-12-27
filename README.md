@@ -95,6 +95,8 @@ service (ASUS's Aura SDK), so Armoury Crate must be installed and running.
 - The window program does this, so it must run; the tray is enough.
 - Armoury Crate decides which devices other apps may colour. On some laptops it
   does not offer the keyboard; the Keyboard page then says so.
+- **CPU left, GPU right** colours each half by its own chip. While the GPU is off,
+  or on a keyboard with one light, the whole keyboard follows the CPU.
 - Not yet tested on an ASUS laptop.
 
 ## AI agents (MCP)

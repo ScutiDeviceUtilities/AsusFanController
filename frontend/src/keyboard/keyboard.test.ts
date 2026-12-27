@@ -8,7 +8,7 @@ import { clearData, put } from '../lib/data'
 import { pointAt, tempAt } from './gauge'
 import LightRangePanel from './LightRangePanel.vue'
 import KeyboardView from '../views/KeyboardView.vue'
-import { addRange, dropRange, moveStart, rangeName, removeRange } from './light-ranges'
+import { addRange, dropRange, leaders, moveStart, rangeName, removeRange } from './light-ranges'
 
 const RANGES: LightRange[] = [[0, '#0000ff'], [50, '#00ff00'], [70, '#ff0000']]
 
@@ -68,4 +68,9 @@ test('a change sends all settings, and a refused one goes back', async () => {
   await flushPromises()
   expect([smooth.element.checked, page.get('.error').text()]).toEqual([true, 'The change was not saved. No.'])
   page.unmount()
+})
+
+test('both chips lead only while the GPU is on', () => {
+  const names = (source: 'cpu' | 'gpu' | 'auto', gpu: number | null) => leaders(source, 60, gpu).map(({ chip }) => chip).join()
+  expect([names('auto', 50), names('auto', null), names('cpu', 50), names('gpu', null)]).toEqual(['CPU,GPU', 'CPU', 'CPU', 'GPU'])
 })

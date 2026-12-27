@@ -26,8 +26,8 @@ class LightWorker:
         self._keyboard = keyboard
         self._clock = clock
         self._light = KeyboardLight(keyboard, clock)
-        self._newest: tuple[Lighting, int, float] | None = None
-        self._used: tuple[Lighting, int, float] | None = None
+        self._newest: tuple[Lighting, int, int | None, float] | None = None
+        self._used: tuple[Lighting, int, int | None, float] | None = None
         self._wake = threading.Event()
         self._stopping = False
         self._thread = threading.Thread(target=self._run, name="keyboard light", daemon=True)
@@ -38,8 +38,8 @@ class LightWorker:
 
     # -- any thread --
 
-    def follow(self, light: Lighting, temp: int) -> None:
-        self._newest = (light, temp, self._clock())
+    def follow(self, light: Lighting, cpu: int, gpu: int | None) -> None:
+        self._newest = (light, cpu, gpu, self._clock())
         self._wake.set()
 
     def start(self) -> None:
@@ -53,17 +53,17 @@ class LightWorker:
     # -- its own thread --
 
     def step(self) -> float:
-        """Take the newest temperature and send the colour that is due. Returns the seconds until the next one."""
+        """Take the newest temperatures and send the colours that are due. Returns the seconds until the next one."""
         newest, used = self._newest, self._used
         if newest is not None and newest is not used:
-            light, temp, at = newest
+            light, cpu, gpu, at = newest
             if not light.enabled:
                 self._light.off()
                 self._keyboard.release()
             else:
-                if used and at - used[2] > GAP_S:
+                if used and at - used[3] > GAP_S:
                     self._light.renew()
-                self._light.follow(light, temp, changed=used is None or light != used[0])
+                self._light.follow(light, cpu, gpu, changed=used is None or light != used[0])
             self._used = newest
         return self._light.step()
 

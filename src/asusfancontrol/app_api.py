@@ -44,8 +44,8 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
     def set_max_rpm(rpm: int) -> Later:
         return ask("set_max_rpm", rpm=rpm)
 
-    def set_lighting(enabled: bool, source: Literal["cpu", "gpu"], transition: bool, brightness: int, own: bool,
-                     ranges: list[list], gauge: list[list]) -> Later:
+    def set_lighting(enabled: bool, source: Literal["cpu", "gpu", "auto"], transition: bool, brightness: int,
+                     own: bool, ranges: list[list], gauge: list[list]) -> Later:
         return ask("set_lighting", enabled=enabled, source=source, transition=transition, brightness=brightness,
                    own=own, ranges=ranges, gauge=gauge)
 

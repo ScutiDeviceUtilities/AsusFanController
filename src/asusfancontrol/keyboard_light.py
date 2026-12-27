@@ -24,7 +24,7 @@ SMALL_STEP = 40
 class Keyboard(Protocol):
     def light_up(self) -> None: ...
 
-    def paint(self, color: Color) -> None: ...
+    def paint(self, left: Color, right: Color) -> None: ...
 
 
 def range_at(ranges: list[tuple[int, str]], temp: int, last: int | None = None) -> int:
@@ -52,56 +52,92 @@ def blended(colors: list[tuple[int, str]], temp: int, brightness: int) -> Color:
     return dimmed(colors[-1][1], brightness)
 
 
-class KeyboardLight:
-    def __init__(self, keyboard: Keyboard, clock: Callable[[], float]) -> None:
-        self._keyboard = keyboard
-        self._clock = clock
-        self.error = ""
-        self.off()
+def half_temps(source: str, cpu: int, gpu: int | None) -> tuple[int, int]:
+    """The temperatures for the left and the right half."""
+    if source == "auto":
+        return cpu, cpu if gpu is None else gpu
+    one = cpu if source == "cpu" else gpu or 0  # a GPU that is off counts as cold
+    return one, one
 
-    def off(self) -> None:
-        """Leave the keyboard as it is."""
-        self.error = ""
+
+class Half:
+    """The colour of one half of the keyboard, and its way to the next one."""
+
+    def __init__(self) -> None:
+        self.shown: Color | None = None
+        self.goal: Color | None = None
         self._range: int | None = None
-        self._goal: Color | None = None
-        self.renew()
+        self._start: Color | None = None
+        self._since = 0.0
 
-    def renew(self) -> None:
-        """Send everything again: the keyboard may have forgotten it."""
-        self._shown: Color | None = None
-        self._start = self._goal
-        self._since = self._retry_at = self._clock()
+    def renew(self, now: float) -> None:
+        self.shown = None
+        self._start = self.goal
+        self._since = now
 
-    def follow(self, light: Lighting, temp: int, changed: bool = False) -> None:
-        """`changed`: the user changed a setting, which shows at once."""
+    def follow(self, light: Lighting, temp: int, now: float, changed: bool) -> None:
         if light.own:
             self._range = range_at(light.ranges, temp, None if changed else self._range)
             goal = dimmed(light.ranges[self._range][1], light.brightness)
         else:
             goal = blended(light.gauge, temp, light.brightness)
-        if goal == self._goal:
+        if goal == self.goal:
             return
-        self._goal = goal
+        self.goal = goal
         self._start = goal
-        if light.transition and not changed and self._shown:
-            step = max(abs(a - b) for a, b in zip(self._shown, goal, strict=True))
+        if light.transition and not changed and self.shown:
+            step = max(abs(a - b) for a, b in zip(self.shown, goal, strict=True))
             if light.own or step > SMALL_STEP:
-                self._start = self._shown
-        self._since = self._clock()
+                self._start = self.shown
+        self._since = now
+
+    def due(self, now: float) -> Color | None:
+        """The colour to send now. None when it is already there."""
+        if self.goal is None or self._start is None or self.shown == self.goal:
+            return None
+        color = mixed(self._start, self.goal, min(1.0, (now - self._since) / FADE_S))
+        return None if color == self.shown else color
+
+
+class KeyboardLight:
+    def __init__(self, keyboard: Keyboard, clock: Callable[[], float]) -> None:
+        self._keyboard = keyboard
+        self._clock = clock
+        self.off()
+
+    def off(self) -> None:
+        """Leave the keyboard as it is."""
+        self.error = ""
+        self._halves = (Half(), Half())
+        self.renew()
+
+    def renew(self) -> None:
+        """Send everything again: the keyboard may have forgotten it."""
+        self._lit = False
+        self._retry_at = self._clock()
+        for half in self._halves:
+            half.renew(self._retry_at)
+
+    def follow(self, light: Lighting, cpu: int, gpu: int | None, changed: bool = False) -> None:
+        """`changed`: the user changed a setting, which shows at once."""
+        for half, temp in zip(self._halves, half_temps(light.source, cpu, gpu), strict=True):
+            half.follow(light, temp, self._clock(), changed)
 
     def step(self) -> float:
-        """Send the colour that is due. Returns the seconds until the next one."""
-        if self._goal is None or self._start is None or self._shown == self._goal:
+        """Send the colours that are due. Returns the seconds until the next one."""
+        if all(half.shown == half.goal for half in self._halves):
             return math.inf
         now = self._clock()
         if now < self._retry_at:
             return self._retry_at - now
-        color = mixed(self._start, self._goal, min(1.0, (now - self._since) / FADE_S))
         try:
-            if self._shown is None:
+            if not self._lit:
                 self._keyboard.light_up()
-            if color != self._shown:
-                self._keyboard.paint(color)
+                self._lit = True
+            left, right = (half.due(now) or half.shown for half in self._halves)
+            if left and right:
+                self._keyboard.paint(left, right)
+                self._halves[0].shown, self._halves[1].shown = left, right
         except Exception as error:  # noqa: BLE001 - the light must not end its thread
             if str(error) != self.error:
                 log.error("Keyboard light: %s", error)
@@ -109,6 +145,5 @@ class KeyboardLight:
             self.error = str(error)
             self._retry_at = now + RETRY_S
             return RETRY_S
-        self._shown = color
         self.error = ""
-        return math.inf if color == self._goal else FRAME_S
+        return math.inf if all(half.shown == half.goal for half in self._halves) else FRAME_S
