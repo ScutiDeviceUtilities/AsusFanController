@@ -43,11 +43,11 @@ copies it from the local ASUS driver store at every start, see
 
 Run `AsusFanController-Setup.exe`. It needs an administrator and always installs
 to `Program Files\AsusFanController`, because the engine runs as SYSTEM and
-normal users must not be able to change it. Setup asks you to quit version 1
+normal users must not be able to change it. Setup asks you to quit the old app
 from its tray icon first, and stops a running engine safely before an update.
-Presets, curve and settings of version 1 are kept.
+Presets, curve and settings of the old app are kept.
 
-Do not start an old `AsusFanControlUI.exe` beside version 2: both would set the
+Do not start an old `AsusFanControlUI.exe` beside this one: both would set the
 fans.
 
 The files are not code-signed, so SmartScreen may warn. To check a download

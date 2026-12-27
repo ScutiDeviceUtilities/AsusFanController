@@ -3,13 +3,13 @@
 #define AppExe "AsusFanController.exe"
 #define EngineExe "AsusFanEngine.exe"
 #define EngineTask "AsusFanEngine"
-; Version 1: one program that did everything, started by its own task.
+; The old app: one program that did everything, started by its own task.
 #define OldExe "AsusFanControlUI.exe"
 #define OldTask "_ZAsusFanController"
 
 [Setup]
 AppName=ASUS Fan Controller
-AppVersion=2.1.0
+AppVersion=0.1.0
 DefaultDirName={autopf}\AsusFanController
 ; A SYSTEM program must not sit where normal users can change files, so there is no choice of folder.
 DisableDirPage=yes
