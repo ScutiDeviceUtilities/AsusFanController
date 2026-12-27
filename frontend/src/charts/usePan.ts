@@ -15,9 +15,8 @@ export function useSize(element: Ref<HTMLElement | undefined>) {
   return size
 }
 
-/** Moves the view of a chart by drag, wheel and keys. `page` is the size of the view, `pixel` the size of one pixel. */
-export function usePan(limits: () => Limits, page: () => number, pixel: () => number) {
-  const held = ref<number | null>(null)
+/** Moves the view of a chart by drag, wheel and keys. `page` is the size of the view, `pixel` the size of one pixel. `held` is the end of the view, `null` at the newest data. */
+export function usePan(limits: () => Limits, page: () => number, pixel: () => number, held: Ref<number | null> = ref(null)) {
   const drag = ref<{ x: number; end: number } | null>(null)
   const end = computed(() => endOf(held.value, limits()))
   const canMove = computed(() => limits().first < limits().last)

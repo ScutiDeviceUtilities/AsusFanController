@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { bridgesOf, columnLimits, endOf, moved, runsOf, timeLimits, timeTicks } from './chart-window'
+import { columnLimits, endOf, moved, runsOf, timeLimits, timeTicks } from './chart-window'
 
 const limits = { first: 100, last: 500 }
 
@@ -24,15 +24,14 @@ test('less data than one view leaves nothing to move', () => {
   expect(columnLimits(5, 30)).toEqual({ first: 5, last: 5 })
 })
 
-test('a long pause splits the line, and estimates bridge it', () => {
+test('a long pause splits the line', () => {
   const runs = runsOf([[0, 1], [5, 1], [60, 2], [65, 2]], 12)
   expect(runs.map((run) => run.length)).toEqual([2, 2])
-  expect(bridgesOf(runs, [[50, 9], [30, 8], [99, 7]])).toEqual([[[5, 1], [30, 8], [50, 9], [60, 2]]])
   expect(runsOf([], 12)).toEqual([])
 })
 
 test('time names stay inside the view and are not too many', () => {
-  for (const span of [600, 3600, 86_400]) {
+  for (const span of [30, 600, 3600, 86_400]) {
     const ticks = timeTicks(1_800_000_123, 1_800_000_123 + span, 6)
     expect(ticks.length).toBeGreaterThan(1)
     expect(ticks.length).toBeLessThanOrEqual(7)

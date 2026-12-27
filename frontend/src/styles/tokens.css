@@ -36,6 +36,10 @@
   --chart-4: light-dark(#f2a600, #d28e05);
   --chart-5: light-dark(#ee7fac, #e24d8b);
   --chart-6: light-dark(#008a17, #0aac23);
+  --line-cpu: light-dark(#eb5833, #f66b17);
+  --line-gpu: light-dark(#32a67d, #1eb39e);
+  --line-cpu-fan: light-dark(#952342, #c93a8c);
+  --line-gpu-fan: light-dark(#336fe0, #5b8df5);
   --chart-bar: light-dark(#8f8f8f, #b9b9b9);
   --chart-bad: light-dark(#ec4647, #eb6263);
   --chart-grid: light-dark(#00000012, #ffffff14);

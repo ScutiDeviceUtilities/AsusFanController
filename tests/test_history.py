@@ -5,7 +5,7 @@ def engine(temp=60, ready=True):
     return {"ready": ready, "temp": temp, "gpuTemp": None, "fans": [{"rpm": 2000}, {"rpm": 2100}]}
 
 
-def test_keeps_one_reading_per_poll_for_ten_minutes():
+def test_keeps_at_most_one_reading_a_second_for_an_hour():
     now = [1000.0]
     history = History(lambda: now[0])
     history.record(engine(60))

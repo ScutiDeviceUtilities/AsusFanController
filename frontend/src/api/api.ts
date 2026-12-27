@@ -66,7 +66,7 @@ export interface Events { state: AppState; history: Reading[]; mcp: Mcp }
 
 export interface Api {
   getState(): Promise<AppState>
-  /** The last ten minutes, also from while the page was closed. */
+  /** The last hour, also from while the page was closed. */
   getHistory(): Promise<Reading[]>
   setMode(mode: 'automatic' | 'custom'): Promise<void>
   setSpeed(fan: number, pct: number): Promise<void>

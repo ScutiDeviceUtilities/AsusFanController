@@ -1,11 +1,11 @@
 import { shallowRef } from 'vue'
 import type { AppState, Reading } from '../api/api'
 
-export const KEEP_S = 600
-/** The engine also reports every change; one reading per poll is enough. */
-const LEAST_S = .4
+export const KEEP_S = 3600
+/** The engine reports more often; one reading a second is enough for an hour. */
+const LEAST_S = .9
 
-/** The last ten minutes. The app records while the page is hidden and sends all of it when the page is back. */
+/** The last hour. The app records while the page is hidden and sends all of it when the page is back. */
 export const history = shallowRef<Reading[]>([])
 
 export function record({ engine }: AppState, at = Date.now() / 1000) {

@@ -1,4 +1,4 @@
-"""The readings of the last ten minutes, kept while the page is closed or minimized."""
+"""The readings of the last hour, kept while the page is closed or minimized."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import time
 from collections import deque
 from typing import Any, Callable
 
-KEEP_S = 600
-LEAST_S = 0.4  # the engine also reports every change; one reading per poll is enough
+KEEP_S = 3600
+LEAST_S = 0.9  # the engine reports more often; one reading a second is enough for an hour
 
 
 class History:

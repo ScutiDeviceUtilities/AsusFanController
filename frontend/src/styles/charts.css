@@ -42,7 +42,6 @@
 .chart-tip { position: absolute; top: 4px; z-index: 1; display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius); background: var(--float); box-shadow: var(--lift); white-space: nowrap; pointer-events: none; transform: translateX(14px); }
 .chart-tip.flip { transform: translateX(calc(-100% - 14px)); }
 .chart-tip i { display: inline-block; width: 14px; height: 2px; margin-inline-end: 6px; vertical-align: middle; }
-.chart-tip i.dash, .line-chip i.dash { height: 0; border-top: 2px dashed currentColor; }
 
 .donut { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .donut ul { flex: 1; max-width: 260px; min-width: 0; margin: 0; padding: 0; list-style: none; }
@@ -99,9 +98,6 @@
 .moving-chart { height: 280px; outline-offset: -2px; }
 .moving-chart.movable { cursor: grab; }
 .moving-chart.dragging { cursor: grabbing; user-select: none; }
-.moving-chart .second { stroke-dasharray: 7 5; stroke-linecap: butt; }
-.moving-chart .guess { stroke-dasharray: 4 5; opacity: .75; }
-.moving-chart .now { stroke: var(--edge); stroke-dasharray: 3 4; }
 .moving-chart .column { fill: var(--color); }
 .moving-chart .column.forecast { fill: color-mix(in srgb, var(--color) 28%, transparent); stroke: var(--color); stroke-dasharray: 3 3; }
 .moving-chart .chart-live { position: absolute; top: 0; left: 56px; }

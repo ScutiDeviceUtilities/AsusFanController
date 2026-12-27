@@ -1,3 +1,4 @@
+import { DEMO_HISTORY } from './demo-history'
 import { DEFAULT_GAUGE } from '../gauge/gauge-colors'
 import type { Api, AppState, EngineState, Events, Mcp, Preset, Settings } from './api'
 import { ApiError } from './host'
@@ -54,7 +55,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
 
   return {
     getState: async () => { await wait(); return state() },
-    getHistory: async () => { await wait(); return [] },
+    getHistory: async () => { await wait(); return engine.ready ? DEMO_HISTORY : [] },
     setMode: async (mode) => { await reach(); show({ mode, preset: null, fans: engine.fans.map((fan) => ({ ...fan, estimated: mode === 'automatic' })) }) },
     setSpeed: async (fan, pct) => { await reach(); run(engine.fans.map((one, n) => n === fan ? pct : one.pct), null) },
     applyPreset: async (name) => { await reach(); run(engine.presets.find((preset) => preset.name === name)!.speeds, name) },

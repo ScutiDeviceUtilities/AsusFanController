@@ -41,7 +41,7 @@ copies it from the local ASUS driver store at every start, see
 - **Keyboard light**: follows the colours of the dial, or your own colour for each
   range of CPU or GPU temperature, with brightness and smooth changes
 - Built-in presets (Silent, Balanced, Performance, Turbo) and your own
-- Temperature and speed of the last 10 minutes, also recorded while the window is minimized or in the tray
+- Temperature and speed of the last hour in one graph with zoom, also recorded while the window is minimized or in the tray
 - Start with Windows, in the tray
 
 ## Install

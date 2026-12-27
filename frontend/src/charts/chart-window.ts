@@ -29,20 +29,16 @@ export function runsOf(points: Point[], gap: number): Point[][] {
   return runs
 }
 
-/** From run to run, through the estimates between them. */
-export const bridgesOf = (runs: Point[][], estimates: Point[]): Point[][] => runs.slice(1).map((run, index) => {
-  const before = runs[index].at(-1)!, after = run[0]
-  return [before, ...estimates.filter(([at]) => at > before[0] && at < after[0]).sort((a, b) => a[0] - b[0]), after]
-})
-
 /** Room for the longest name on the value axis, at 11px. */
 export const axisRoom = (names: string[]) => 14 + 6.5 * Math.max(0, ...names.map(({ length }) => length))
 
-const STEPS = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10_800, 14_400, 21_600, 43_200]
+const STEPS = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10_800, 14_400, 21_600, 43_200]
+
+export const tickStep = (span: number, most: number) => STEPS.find((size) => span / size <= most) ?? 86_400
 
 /** Round local times inside the view, at most `most` of them. */
 export function timeTicks(from: number, to: number, most: number): number[] {
-  const step = STEPS.find((size) => (to - from) / size <= most) ?? 86_400
+  const step = tickStep(to - from, most)
   const zone = new Date(from * 1000).getTimezoneOffset() * 60
   const ticks: number[] = []
   for (let at = Math.ceil((from - zone) / step) * step + zone; at <= to; at += step) ticks.push(at)
