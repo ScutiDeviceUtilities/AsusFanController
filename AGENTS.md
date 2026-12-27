@@ -3,7 +3,7 @@
 Project note: `Brain/Projects/AsusFanController.md` in the Obsidian vault (`../../Brain/` from this folder).
 
 - Every release has an installer and a portable ZIP, each with a `.sha256` file.
-- `src/asusfancontrol/agents/` is shared by copy with TapoControl (`src/agents/`): change both. `agent_tools.py` holds what is specific to this app.
+- `src/asusfancontrol/agents/` is shared by copy with TapoControl (`src/agents/`): change both. `installer_existing.iss` is shared by copy with AcerFanController and TapoControl, `installer_engine.iss` with AcerFanController. `agent_tools.py` holds what is specific to this app.
 - The MCP server runs in the window program only, on `127.0.0.1:26514`, never in the engine. Never add a tool that stops the engine or changes the MCP switches, and never send the key to the page.
 
 ## Agent instructions

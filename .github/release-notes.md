@@ -6,7 +6,7 @@ The installer and the portable version have not yet been tested with real fans.
 Quit an old `AsusFanControlUI.exe` from its tray icon, and do not start it again afterwards: both would set the fans.
 
 ## Install
-Run `AsusFanController-Setup.exe` as administrator. The fan engine then starts with Windows.
+Run `AsusFanController-Setup.exe` as administrator. The fan engine then starts with Windows. When the app is already installed, Setup offers to update, repair, move or uninstall it.
 
 ## Portable
 1. Unpack `AsusFanController-Portable.zip` to a place of your own, for example Documents.

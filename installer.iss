@@ -3,19 +3,23 @@
 #define AppExe "AsusFanController.exe"
 #define EngineExe "AsusFanEngine.exe"
 #define EngineTask "AsusFanEngine"
+#define AppFolder "AsusFanController"
 ; The old app: one program that did everything, started by its own task.
 #define OldExe "AsusFanControlUI.exe"
 #define OldTask "_ZAsusFanController"
 
 [Setup]
+; Never change AppId: Setup finds an installed copy by it.
+AppId=ASUS Fan Controller
 AppName=ASUS Fan Controller
 AppVersion=0.1.3
-DefaultDirName={autopf}\AsusFanController
-; A SYSTEM program must not sit where normal users can change files, so there is no choice of folder.
-DisableDirPage=yes
-UsePreviousAppDir=no
+DefaultDirName={autopf}\{#AppFolder}
+; Asked at the first install and when the app is moved. installer_engine.iss refuses a folder that normal users can change.
+DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
+; Windows 10 1809, the oldest that Qt 6 supports.
+MinVersion=10.0.17763
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=dist
@@ -27,22 +31,31 @@ CloseApplications=no
 UninstallDisplayIcon={app}\{#AppExe}
 SetupIconFile=src\asusfancontrol\assets\fan.ico
 
+#include "installer_existing.iss"
+#include "installer_engine.iss"
+
 [Tasks]
-Name: "startup"; Description: "Start the app with Windows, in the tray (the fan engine always starts)"
+Name: "startup"; Description: "Start the app with Windows for my account, in the tray (the fan engine always starts)"
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 
 [InstallDelete]
 ; Files of an older version would stay beside the new ones.
 Type: files; Name: "{app}\{#OldExe}"
 Type: filesandordirs; Name: "{app}\_internal"
+; One that is not wanted any more would point to the old folder.
+Type: files; Name: "{code:ShortcutFolder|desktop}\ASUS Fan Controller.lnk"; Check: IsMoving
+
+[Dirs]
+; Setup makes this folder itself, so the uninstaller has to be told to remove it.
+Name: "{app}"; Flags: uninsalwaysuninstall
 
 [Files]
 Source: "dist\AsusFanController\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ASUS Fan Controller"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\ASUS Fan Controller"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{code:ShortcutFolder|programs}\ASUS Fan Controller"; Filename: "{app}\{#AppExe}"; Check: ShortcutsFit
+Name: "{code:ShortcutFolder|desktop}\ASUS Fan Controller"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon; Check: ShortcutsFit
 
 [Run]
 ; As the user who started Setup, so the Run key and the window belong to that account.
@@ -56,19 +69,6 @@ Type: filesandordirs; Name: "{app}\_internal"
 [Code]
 var
   EngineHeld: Boolean;  { the task is off and has to come back when Setup does not finish }
-
-function RunHidden(const FileName, Params: String): Boolean;
-var
-  ExitCode: Integer;
-begin
-  Result := Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0);
-end;
-
-function RunPowerShell(const Script: String): Boolean;
-begin
-  Result := RunHidden(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -Command "$ErrorActionPreference = ''Stop''; ' + Script + '"');
-end;
 
 function OldAppIsRunning: Boolean;
 begin
@@ -99,11 +99,11 @@ begin
 end;
 
 { The task goes off first, or it would start the engine again within a minute. }
-function StopEngine: Boolean;
+function StopEngine(const Folder: String): Boolean;
 var
   Engine: String;
 begin
-  Engine := ExpandConstant('{app}\{#EngineExe}');
+  Engine := AddBackslash(Folder) + '{#EngineExe}';
   Result := SwitchEngineTask('Disable') and (not FileExists(Engine) or RunHidden(Engine, '--stop'));
   if not Result then
     SwitchEngineTask('Enable');
@@ -138,7 +138,7 @@ end;
 function StartEngineTask: Boolean;
 begin
   Result := RunPowerShell(
-    '$Action = New-ScheduledTaskAction -Execute ''' + ExpandConstant('{app}\{#EngineExe}') + '''; ' +
+    '$Action = New-ScheduledTaskAction -Execute ([char]34 + ''' + ExpandConstant('{app}\{#EngineExe}') + ''' + [char]34); ' +
     '$Boot = New-ScheduledTaskTrigger -AtStartup; ' +
     '$Again = New-ScheduledTaskTrigger -Once -At ''2020-01-01'' -RepetitionInterval (New-TimeSpan -Minutes 1); ' +
     '$Principal = New-ScheduledTaskPrincipal -UserId ''S-1-5-18'' -LogonType ServiceAccount -RunLevel Highest; ' +
@@ -151,22 +151,53 @@ end;
 
 { -- install -- }
 
+{ Empty when this PC has the ASUS driver that fan_control.py loads. }
+function DeviceProblem: String;
+var
+  Maker, Store: String;
+  Found: TFindRec;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM, 'HARDWARE\DESCRIPTION\System\BIOS', 'SystemManufacturer', Maker) or
+    (Pos('ASUS', Uppercase(Maker)) = 0) then
+  begin
+    Result := 'This is not an ASUS PC (maker: ' + Maker + ').';
+    exit;
+  end;
+  Store := ExpandConstant('{sys}\DriverStore\FileRepository\');
+  if FindFirst(Store + 'asussci2.inf_amd64_*', Found) then
+  try
+    repeat
+      if FileExists(Store + Found.Name + '\ASUSSystemAnalysis\AsusWinIO64.dll') then
+        exit;
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+  Result := 'The ASUS fan driver was not found. Install MyASUS (the ASUS System Control Interface), then start Setup again.';
+end;
+
 function InitializeSetup: Boolean;
 begin
-  Result := WaitForOldAppToQuit;
+  Result := IsOnlySetup and ContinueWithExisting and DeviceFits(DeviceProblem) and WaitForOldAppToQuit;
 end;
 
 { A text stops the install before any file changes. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Running: String;
 begin
-  Result := '';
-  if CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\AsusFanController')) <> 0 then
-    Result := 'ASUS Fan Controller can only be installed in Program Files.'
-  else if not WaitForOldAppToQuit then
+  Result := SecureAppFolder;
+  if Result <> '' then
+    exit;
+  Running := ExpandConstant('{app}');
+  if Moving then
+    Running := Existing.Folder;
+  if not WaitForOldAppToQuit then
     Result := 'Quit the old ASUS Fan Controller from its tray icon, then start Setup again.'
   else if not RemoveTask('{#OldTask}') then
     Result := 'The startup task of the old version could not be removed.'
-  else if not StopEngine then
+  else if not StopEngine(Running) then
     Result := 'The fan engine did not stop, so this version was not installed. Restart Windows, then start Setup again.'
   else
   begin
@@ -189,6 +220,7 @@ begin
       mbError, MB_OK, IDOK);
   { From here on the task is either new or stays off on purpose. }
   EngineHeld := False;
+  RemoveOldCopy(['{#AppExe}', '{#EngineExe}', 'THIRD_PARTY_NOTICES.txt']);
 end;
 
 procedure DeinitializeSetup;
@@ -213,7 +245,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if not StopEngine then
+    if not StopEngine(ExpandConstant('{app}')) then
     begin
       SuppressibleMsgBox('The fan engine did not stop, so nothing was removed. Restart Windows, then try again.',
         mbError, MB_OK, IDOK);

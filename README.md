@@ -41,9 +41,16 @@ copies it from the local ASUS driver store at every start, see
 
 ## Install
 
-Run `AsusFanController-Setup.exe`. It needs an administrator and always installs
-to `Program Files\AsusFanController`, because the engine runs as SYSTEM and
-normal users must not be able to change it. Setup asks you to quit the old app
+Run `AsusFanController-Setup.exe`. It needs an administrator.
+
+- Setup stops on a PC that is not from ASUS or has no ASUS fan driver (MyASUS).
+- It asks for the folder. It takes only one that normal users cannot change,
+  because the engine runs as SYSTEM: Program Files, or a new folder directly on a
+  drive such as `D:\AsusFanController`.
+- It asks who gets the shortcuts: only you, or all users. The engine always works
+  for the whole PC.
+
+Setup asks you to quit the old app
 from its tray icon first, and stops a running engine safely before an update.
 Presets, curve and settings of the old app are kept.
 
@@ -70,7 +77,7 @@ against `AsusFanController-Setup.exe.sha256`:
 
 Settings, `Check for updates` asks GitHub for the newest version and can open
 its download page. The app does this only when you press the button. Installed:
-run the new Setup. Portable: run `Stop fan engine.bat`, then replace the folder.
+run the new Setup and choose Update; it can also repair, move or uninstall. Portable: run `Stop fan engine.bat`, then replace the folder.
 
 ## AI agents (MCP)
 
@@ -147,5 +154,7 @@ frontend/            the pages (Vue, TypeScript, Vite)
   src/views/         one file per page
   src/ui/, src/charts/, src/shell/   shared parts from ConsoleTemplate
 installer.iss        installer, engine task and folder rights
+installer_existing.iss  its part for update, repair, move, uninstall and one Setup at a time
+installer_engine.iss    its part for the safe folder and the users
 portable/            start and stop files of the portable ZIP, and the script that makes it
 ```
