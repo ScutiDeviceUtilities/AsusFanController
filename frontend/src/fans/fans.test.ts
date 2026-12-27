@@ -7,9 +7,19 @@ import { demoApi } from '../api/demo'
 import { clearData, put } from '../lib/data'
 import SettingsView from '../views/SettingsView.vue'
 import CurveEditor from './CurveEditor.vue'
+import FanControlDialog from './FanControlDialog.vue'
 import ManualPanel from './ManualPanel.vue'
 import { addBetween, addPoint, cleaned, movePoint, removePoint, speedAt } from './curve-points'
 import { throttle } from './throttle'
+
+// jsdom does not open dialogs. This must exist before dialog-motion.ts wraps it.
+vi.hoisted(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+})
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
 const CURVE: CurvePoint[] = [[40, 20], [60, 50], [80, 100]]
@@ -83,6 +93,20 @@ test('a slider keeps the user\'s value until the engine has caught up', async ()
   expect(slider.element.value).toBe('33')
   await page.setProps({ engine: { ...engine, heatGuard: true, fans: engine.fans.map((fan) => ({ ...fan, pct: 100 })) } })
   expect(slider.element.value).toBe('33')
+  page.unmount()
+})
+
+test('on a phone the fan control opens on the mode in use every time', async () => {
+  const page = mount(FanControlDialog, { props: { engine: await sample() }, global: { provide: { [apiKey as symbol]: demoApi(0) } }, attachTo: document.body })
+  const row = page.get('.list-group button'), chosen = () => page.get('[role=tab][aria-selected=true]').text()
+  expect([row.text(), page.find('[role=tab]').exists()]).toEqual(['Fan controlIn use: Automatic (Default)', false])
+  await row.trigger('click')
+  await page.findAll('[role=tab]')[2]!.trigger('click')
+  expect(chosen()).toBe('Manual')
+  await page.get('[data-close]').trigger('click')
+  await vi.advanceTimersByTimeAsync(1000)
+  await row.trigger('click')
+  expect(chosen()).toBe('Automatic (Default)')
   page.unmount()
 })
 

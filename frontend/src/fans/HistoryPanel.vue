@@ -17,30 +17,23 @@ const temperature = computed(() => [
   lineOf('cpu', 'CPU', COLORS[1], history.value.map(({ at, temp }) => [at, temp])),
   lineOf('gpu', 'GPU', COLORS[2], history.value.flatMap(({ at, gpu }): TimeLine['points'] => gpu === null ? [] : [[at, gpu]])),
 ])
+// A fan has the colour of the chip it cools.
 const fans = computed(() => (history.value.at(-1)?.rpms ?? []).map((_, fan) =>
-  lineOf(`fan${fan}`, fanName(fan), COLORS[[0, 2, 3, 4, 5][fan]] ?? 'var(--chart-bar)', history.value.flatMap(({ at, rpms }): TimeLine['points'] => fan in rpms ? [[at, rpms[fan]]] : []))))
-const shown = (lines: TimeLine[]) => lines.filter(({ id }) => !hidden.value.includes(id))
+  ({ ...lineOf(`fan${fan}`, fanName(fan), COLORS[[1, 2, 0, 3, 4][fan]] ?? 'var(--chart-bar)', history.value.flatMap(({ at, rpms }): TimeLine['points'] => fan in rpms ? [[at, rpms[fan]]] : [])), right: true })))
+const lines = computed(() => [...temperature.value, ...fans.value])
+const shown = computed(() => lines.value.filter(({ id }) => !hidden.value.includes(id)))
 </script>
 
 <template>
-  <div class="history">
-    <ChartPanel class="at-heat" title="Temperature" icon="pulse" note="Last 10 minutes" :empty="!history.length">
-      <div class="lines">
-        <LineToggles v-model:hidden="hidden" :lines="temperature" />
-        <PowerChart label="Temperature" :lines="shown(temperature)" :span="KEEP_S" :interval="interval" :format="celsius" :least="100" />
-      </div>
-    </ChartPanel>
-    <ChartPanel class="at-speed" title="Fan speed" icon="fan" note="Last 10 minutes" :empty="!history.length">
-      <div class="lines">
-        <LineToggles v-if="fans.length > 1" v-model:hidden="hidden" :lines="fans" />
-        <PowerChart label="Fan speed" :lines="shown(fans)" :span="KEEP_S" :interval="interval" :format="rpm" :least="1000" />
-      </div>
-    </ChartPanel>
-  </div>
+  <ChartPanel class="history" title="Temperature and fan speed" icon="pulse" note="Last 10 minutes" :empty="!history.length">
+    <div class="lines">
+      <LineToggles v-model:hidden="hidden" :lines="lines" />
+      <PowerChart label="Temperature and fan speed" :lines="shown" :span="KEEP_S" :interval="interval" :format="celsius" :least="100" :right="{ format: rpm, least: 1000 }" />
+    </div>
+  </ChartPanel>
 </template>
 
 <style scoped>
-/* The page places the two graphs. */
-.history { display: contents; }
-.lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.lines { display: grid; grid-template: auto minmax(280px, 1fr) / minmax(0, 1fr); gap: 12px; }
+.lines > .moving-chart { height: auto; }
 </style>

@@ -5,6 +5,7 @@ import { useData } from '../lib/data'
 const seen = shallowRef<EngineState>()
 
 export const MODE_NAMES = { automatic: 'Automatic (Default)', custom: 'Automatic (Override)', manual: 'Manual' }
+export const inUse = ({ mode, preset }: EngineState) => MODE_NAMES[mode] + (preset ? ` · ${preset}` : '')
 
 /** `engine` is undefined while it is not running. `last` keeps its newest state, so the page keeps its shape. */
 export function useEngine() {
