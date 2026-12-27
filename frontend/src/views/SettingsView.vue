@@ -3,6 +3,7 @@ import { reactive, ref, useId, watch } from 'vue'
 import { useApi } from '../api/api'
 import EngineNotice from '../fans/EngineNotice.vue'
 import { useEngine } from '../fans/useEngine'
+import GaugeColorsPanel from '../gauge/GaugeColorsPanel.vue'
 import { change, useData } from '../lib/data'
 import { errorText } from '../lib/format'
 import UpdateField from '../shell/UpdateField.vue'
@@ -56,6 +57,7 @@ async function save() {
     <h2 class="sr-only">Settings</h2>
     <EngineNotice />
     <p v-if="error" class="error" role="alert">{{ data ? 'Refresh failed, showing older settings.' : '' }} {{ error }} <RetryButton :retry="restart" /></p>
+    <GaugeColorsPanel v-if="last" :disabled="!usable" />
     <form v-if="data || !error" ref="page" class="page-form" :class="{ 'loading-form': !data }" :inert="!data" novalidate @submit.prevent="save">
       <div class="grid wide">
         <section class="panel">
@@ -81,7 +83,7 @@ async function save() {
           <div class="field">
             <label :for="`${id}-rpm`">Highest fan speed, in RPM</label>
             <input :id="`${id}-rpm`" v-model.number="form.maxRpm" type="number" min="1000" max="20000" step="100" inputmode="numeric" placeholder="6300" :disabled="!usable" :aria-invalid="!!errors.maxRpm" :aria-describedby="`${id}-rpm-hint ${id}-rpm-error`">
-            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at 100 %. The percent in Automatic (Default) comes from it.</p>
+            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at 100 %. It is the end of the scale on the dial, and the percent in Automatic (Default) comes from it.</p>
             <p :id="`${id}-rpm-error`" class="field-error">{{ errors.maxRpm }}</p>
           </div>
         </section>

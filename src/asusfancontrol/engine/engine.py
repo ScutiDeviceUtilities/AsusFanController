@@ -10,12 +10,14 @@ import logging
 import threading
 import time
 from concurrent.futures import Future
+from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ..config import Mode
 from ..fan_control import FanControlError
+from ..lighting import Lighting
 from .heat_guard import HeatGuard
 from .jobs import JobQueue
 from .settings import EngineSettings
@@ -86,6 +88,7 @@ class FanEngine:
             "set_curve": self._set_curve,
             "set_poll": self._set_poll,
             "set_max_rpm": self._set_max_rpm,
+            "set_lighting": self._set_lighting,
         }
 
     # -- any thread --
@@ -338,6 +341,10 @@ class FanEngine:
         self._settings.config.max_fan_rpm = rpm
         self._save()
 
+    def _set_lighting(self, **values: Any) -> None:
+        self._settings.config.lighting = Lighting(**values)  # the window colours the keyboard
+        self._save()
+
     def _save(self) -> None:
         if not self._settings.save(self._mode):
             self._notice = "The settings could not be saved."
@@ -368,6 +375,7 @@ class FanEngine:
             ],
             "pollMs": self._settings.config.poll_interval_ms,
             "maxRpm": self._settings.config.max_fan_rpm,
+            "lighting": asdict(self._settings.config.lighting),
         }
 
     def _fan_state(self, fan: int, rpm: int) -> dict[str, Any]:

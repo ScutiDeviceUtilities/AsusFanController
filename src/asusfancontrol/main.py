@@ -40,10 +40,13 @@ def run_window() -> int:
     from .agents.server import McpServer
     from .agents.tools import ToolBox
     from .app_api import build_methods
+    from .aura import AuraKeyboard
     from .engine_client import EngineClient
     from .fan_state import FanState
+    from .gpu_sensor import GpuSensor
     from .history import History
     from .instance import acquire_instance_lock, serve_instance, wake_running_instance
+    from .light_worker import LightWorker
     from .logging_setup import setup_logging
     from .paths import assets_dir
     from .tray import NAME, Tray
@@ -69,7 +72,8 @@ def run_window() -> int:
     setup_logging(data_folder() / "app.log")
     saved = QSettings(str(data_folder() / "window.ini"), QSettings.Format.IniFormat)
     client = EngineClient()
-    fans = FanState(client)
+    gpu, light = GpuSensor(), LightWorker(AuraKeyboard())
+    fans = FanState(client, gpu, light)
     history = History()
     fans.changed.connect(lambda: history.record(fans.engine))
     methods = build_methods(client, fans, history, autostart)
@@ -100,6 +104,8 @@ def run_window() -> int:
     tray = Tray(icon, window, client, fans)
     tray.show()
     serve_instance(window)
+    gpu.start()
+    light.start()
     client.start()
     mcp.follow_switch()
     if not minimized:
@@ -107,6 +113,7 @@ def run_window() -> int:
     code = app.exec()
     tray.hide()
     client.close()
+    light.stop()  # gives the keyboard back to Armoury Crate
     window.drop_page()
     lock.unlock()
     return code

@@ -42,7 +42,7 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         now = engine()
         return {
             "ready": now["ready"], "message": now["error"], "mode": now["mode"], "preset": now["preset"],
-            "cpu_temp_c": now["temp"], "too_hot_all_fans_at_full_speed": now["heatGuard"],
+            "cpu_temp_c": now["temp"], "gpu_temp_c": now["gpuTemp"], "too_hot_all_fans_at_full_speed": now["heatGuard"],
             "fans": [
                 {"fan": number, "rpm": fan["rpm"], "percent": fan["pct"], "percent_is_estimated": fan["estimated"]}
                 for number, fan in enumerate(now["fans"])
@@ -82,7 +82,8 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
 
     return [
         Category("read", "Read", "See temperature, fans and settings. Changes nothing.", [
-            Tool("get_fans", "Fans now", "Mode, CPU temperature, and speed of every fan.", get_fans, True),
+            Tool("get_fans", "Fans now", "Mode, CPU and GPU temperature, and speed of every fan. No GPU "
+                 "temperature: the GPU is off or not from NVIDIA.", get_fans, True),
             Tool("get_fan_settings", "Settings", "Presets, temperature curve, poll interval and highest RPM.",
                  get_fan_settings, True),
         ], on=True),

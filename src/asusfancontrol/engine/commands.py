@@ -8,6 +8,7 @@ from concurrent.futures import CancelledError, Future
 from typing import Any, Callable, Protocol
 
 from ..config import MAX_POLL_INTERVAL_MS, MIN_POLL_INTERVAL_MS
+from ..lighting import CHECKS
 from ..presets import builtin_presets
 from .wire import encode_line
 
@@ -129,6 +130,12 @@ def _max_rpm(args: Args, _state: State) -> None:
     _whole(args["rpm"], 1000, 20000, "The highest RPM")
 
 
+def _lighting(args: Args, _state: State) -> None:
+    for name, (good, message) in CHECKS.items():
+        if not good(args[name]):
+            raise _bad(message)
+
+
 # method: (argument names, check)
 COMMANDS: dict[str, tuple[set[str], Callable[[Args, State], None]]] = {
     "state": (set(), _no_args),
@@ -141,6 +148,7 @@ COMMANDS: dict[str, tuple[set[str], Callable[[Args, State], None]]] = {
     "set_curve": ({"points"}, _curve),
     "set_poll": ({"ms"}, _poll),
     "set_max_rpm": ({"rpm"}, _max_rpm),
+    "set_lighting": (set(CHECKS), _lighting),
 }
 
 

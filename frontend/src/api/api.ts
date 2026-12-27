@@ -10,13 +10,34 @@ export interface Preset { name: string; speeds: number[]; builtin: boolean }
 /** In °C and percent. */
 export type CurvePoint = [temp: number, speed: number]
 
+/** First temperature in °C and colour as #rrggbb. A range ends where the next one starts. */
+export type LightRange = [start: number, color: string]
+export interface Lighting {
+  enabled: boolean
+  source: 'cpu' | 'gpu'
+  /** Fades from one colour to the next. */
+  transition: boolean
+  brightness: number
+  /** The keyboard has its own ranges, not the colours of the gauges. */
+  own: boolean
+  ranges: LightRange[]
+  /** The colours of the gauges, each pure at its temperature and blended in between. */
+  gauge: LightRange[]
+  /** Why the keyboard did not take the colour. */
+  error: string
+}
+
 export interface EngineState {
   /** The fan driver answers. */
   ready: boolean
   error: string
   mode: Mode
   preset: string | null
+  /** Of the CPU, which the curve follows. */
   temp: number | null
+  /** Null while the GPU is off, or without an NVIDIA GPU. */
+  gpuTemp: number | null
+  hasGpuSensor: boolean
   fans: Fan[]
   /** Too hot in Manual mode: every fan runs at 100 % for now. */
   heatGuard: boolean
@@ -24,11 +45,12 @@ export interface EngineState {
   presets: Preset[]
   pollMs: number
   maxRpm: number
+  lighting: Lighting
 }
 /** `engine` is null while the fan engine is not running. */
 export interface AppState { engine: EngineState | null }
 
-export interface Reading { at: number; temp: number; rpms: number[] }
+export interface Reading { at: number; temp: number; gpu: number | null; rpms: number[] }
 
 export interface Settings { autostart: boolean }
 
@@ -55,6 +77,7 @@ export interface Api {
   setCurve(points: CurvePoint[]): Promise<void>
   setPoll(ms: number): Promise<void>
   setMaxRpm(rpm: number): Promise<void>
+  setLighting(lighting: Lighting): Promise<void>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<void>
   getVersion(): Promise<string>
@@ -84,6 +107,7 @@ export function hostApi({ call, on }: Host): Api {
     setCurve: (points) => call('set_curve', { points }),
     setPoll: (ms) => call('set_poll', { ms }),
     setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
+    setLighting: ({ error: _, ...lighting }) => call('set_lighting', lighting),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),
     getVersion: () => call('version'),

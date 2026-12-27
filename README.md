@@ -36,6 +36,10 @@ copies it from the local ASUS driver store at every start, see
   Short temperature jumps do not move the fans up and down
 - **Manual**: one slider per fan. At 90 °C all fans go to 100 % until the CPU is
   below 80 °C
+- A dial with the temperature and fan speed of CPU and GPU, in colours you
+  choose. The GPU temperature needs an NVIDIA GPU
+- **Keyboard light**: follows the colours of the dial, or your own colour for each
+  range of CPU or GPU temperature, with brightness and smooth changes
 - Built-in presets (Silent, Balanced, Performance, Turbo) and your own
 - Temperature and speed of the last 10 minutes, also recorded while the window is minimized or in the tray
 - Start with Windows, in the tray
@@ -80,6 +84,19 @@ Settings, `Check for updates` asks GitHub for the newest version and can open
 its download page. The app does this only when you press the button. Installed:
 run the new Setup and choose Update; it can also repair, move or uninstall. Portable: run `Stop fan engine.bat`, then replace the folder.
 
+## Keyboard light and Armoury Crate
+
+The keyboard light is off at first. It goes through Armoury Crate's own lighting
+service (ASUS's Aura SDK), so Armoury Crate must be installed and running.
+
+- While it is on, Armoury Crate hands its lights over and its own effect waits.
+  This may also pause the effects of other Aura devices, such as a mouse.
+- When you turn it off or quit the app, the lights go back to Armoury Crate.
+- The window program does this, so it must run; the tray is enough.
+- Armoury Crate decides which devices other apps may colour. On some laptops it
+  does not offer the keyboard; the Keyboard page then says so.
+- Not yet tested on an ASUS laptop.
+
 ## AI agents (MCP)
 
 The MCP page lets AI agents on this computer use the app. It is off at first.
@@ -98,7 +115,7 @@ window program must run (the tray is enough). Address:
 
 | What | Where |
 |---|---|
-| Presets, curve, mode, engine settings and engine log | `%ProgramData%\AsusFanControlUI` (users may only read it) |
+| Presets, curve, mode, keyboard light, engine settings and engine log | `%ProgramData%\AsusFanControlUI` (users may only read it) |
 | Theme, browser files and window log | `%LOCALAPPDATA%\AsusFanController` |
 | Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AsusFanController` |
 | MCP switches | `%LOCALAPPDATA%\AsusFanController\window.ini` |
@@ -144,6 +161,9 @@ src/asusfancontrol/
   engine/            the fan engine: loop, commands, pipe server, heat guard (no Qt)
   fan_control.py     the only module that talks to the fan driver
   engine_client.py   the window's side of the pipe
+  aura.py            colours the keyboard through Armoury Crate's Aura SDK
+  light_worker.py    runs the keyboard light (keyboard_light.py) on its own thread
+  gpu_sensor.py      temperature of an NVIDIA GPU
   fan_state.py       newest engine state, for the pages and the tray
   app_api.py         methods the pages may call
   agent_tools.py     what AI agents may do
@@ -152,6 +172,8 @@ src/asusfancontrol/
   tray.py, instance.py, autostart.py, main.py
 frontend/            the pages (Vue, TypeScript, Vite)
   src/fans/          fan modes, curve editor, presets, history
+  src/gauge/         the dial and its colours
+  src/keyboard/      keyboard light settings
   src/views/         one file per page
   src/ui/, src/charts/, src/shell/   shared parts from ConsoleTemplate
 installer.iss        installer, engine task and folder rights

@@ -92,7 +92,7 @@ test('new engine data does not replace what the user is typing in Settings', asy
   put(api, 'settings', { autostart: true })
   const page = mount(SettingsView, { global: { provide: { [apiKey as symbol]: api } } })
   await flushPromises()
-  const rpm = page.get<HTMLInputElement>('input[type=number]'), poll = page.get<HTMLInputElement>('input[type=range]')
+  const rpm = page.get<HTMLInputElement>('input[placeholder="6300"]'), poll = page.get<HTMLInputElement>('input[type=range]')
   await rpm.setValue(5000)
   put(api, 'state', { engine: { ...engine, maxRpm: 7000, pollMs: 4000 } })
   await nextTick()

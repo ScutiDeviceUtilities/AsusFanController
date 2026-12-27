@@ -1,3 +1,4 @@
+import { DEFAULT_GAUGE } from '../gauge/gauge-colors'
 import type { Api, AppState, EngineState, Events, Mcp, Preset, Settings } from './api'
 import { ApiError } from './host'
 
@@ -24,13 +25,14 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
   }
   const builtin = Object.entries(LEVELS).map(([name, pct]): Preset => ({ name, speeds: [pct, pct], builtin: true }))
   let engine: EngineState = {
-    ready: true, error: '', mode: 'automatic', preset: null, temp: 58,
+    ready: true, error: '', mode: 'automatic', preset: null, temp: 58, gpuTemp: 52, hasGpuSensor: true,
     fans: [{ rpm: 2520, pct: 40, estimated: true }, { rpm: 2650, pct: 42, estimated: true }],
     heatGuard: false, curve: [[40, 20], [60, 50], [80, 100]], presets: [...builtin, { name: 'Late evening', speeds: [35, 25], builtin: false }],
     pollMs: 2000, maxRpm: MAX_RPM,
+    lighting: { enabled: true, source: 'cpu', transition: true, brightness: 80, own: false, gauge: DEFAULT_GAUGE, ranges: [[0, '#0050ff'], [50, '#00ff40'], [65, '#ffd000'], [75, '#ff5000'], [85, '#ff0000']], error: '' },
   }
-  if (sample === 'starting') engine = { ...engine, ready: false, error: 'Fan control unavailable (fan count -1)', temp: null, fans: [], presets: [] }
-  if (sample === 'hot') engine = { ...engine, mode: 'manual', temp: 92, heatGuard: true, fans: engine.fans.map(() => ({ rpm: MAX_RPM, pct: 100, estimated: false })) }
+  if (sample === 'starting') engine = { ...engine, ready: false, error: 'Fan control unavailable (fan count -1)', temp: null, gpuTemp: null, fans: [], presets: [] }
+  if (sample === 'hot') engine = { ...engine, mode: 'manual', temp: 92, gpuTemp: 84, heatGuard: true, fans: engine.fans.map(() => ({ rpm: MAX_RPM, pct: 100, estimated: false })) }
   let settings: Settings = { autostart: true }
 
   const state = (): AppState => ({ engine: sample === 'missing' ? null : engine })
@@ -60,6 +62,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
     deletePreset: async (name) => { await reach(); show({ presets: engine.presets.filter((preset) => preset.name !== name) }) },
     setCurve: async (curve) => { await reach(); show({ curve }) },
     setPoll: async (pollMs) => { await reach(); show({ pollMs }) },
+    setLighting: async (lighting) => { await reach(); show({ lighting }) },
     setMaxRpm: async (maxRpm) => { await reach(); show({ maxRpm }) },
     getSettings: async () => { await wait(); return settings },
     saveSettings: async (next) => { await wait(); settings = next },

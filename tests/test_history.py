@@ -2,7 +2,7 @@ from asusfancontrol.history import KEEP_S, History
 
 
 def engine(temp=60, ready=True):
-    return {"ready": ready, "temp": temp, "fans": [{"rpm": 2000}, {"rpm": 2100}]}
+    return {"ready": ready, "temp": temp, "gpuTemp": None, "fans": [{"rpm": 2000}, {"rpm": 2100}]}
 
 
 def test_keeps_one_reading_per_poll_for_ten_minutes():
@@ -16,8 +16,8 @@ def test_keeps_one_reading_per_poll_for_ten_minutes():
     history.record(engine(None))
     history.record(engine(62))
     assert history.view() == [
-        {"at": 1000.0, "temp": 60, "rpms": [2000, 2100]},
-        {"at": 1002.0, "temp": 62, "rpms": [2000, 2100]},
+        {"at": 1000.0, "temp": 60, "gpu": None, "rpms": [2000, 2100]},
+        {"at": 1002.0, "temp": 62, "gpu": None, "rpms": [2000, 2100]},
     ]
     now[0] = 1000.0 + KEEP_S
     assert [reading["temp"] for reading in history.view()] == [62]

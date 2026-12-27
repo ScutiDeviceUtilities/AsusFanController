@@ -44,6 +44,11 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
     def set_max_rpm(rpm: int) -> Later:
         return ask("set_max_rpm", rpm=rpm)
 
+    def set_lighting(enabled: bool, source: Literal["cpu", "gpu"], transition: bool, brightness: int, own: bool,
+                     ranges: list[list], gauge: list[list]) -> Later:
+        return ask("set_lighting", enabled=enabled, source=source, transition=transition, brightness=brightness,
+                   own=own, ranges=ranges, gauge=gauge)
+
     def settings() -> dict:
         return {"autostart": autostart.is_enabled()}
 
@@ -70,6 +75,7 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
         "set_curve": set_curve,
         "set_poll": set_poll,
         "set_max_rpm": set_max_rpm,
+        "set_lighting": set_lighting,
         "settings": settings,
         "save_settings": save_settings,
     }

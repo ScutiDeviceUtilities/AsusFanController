@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useApi } from '../api/api'
 import type { EngineState, Mode } from '../api/api'
 import { errorText } from '../lib/format'
@@ -12,10 +12,12 @@ import { MODE_NAMES } from './useEngine'
 
 /** An open tab changes nothing on the fans; the badge names the mode in use. */
 const props = defineProps<{ engine: EngineState; disabled?: boolean }>()
+const emit = defineEmits<{ tab: [mode: Mode] }>()
 const api = useApi()
 const TABS = (Object.keys(MODE_NAMES) as Mode[]).map((id) => ({ id, label: MODE_NAMES[id] }))
 const chosen = ref<Mode>()
 const tab = computed({ get: () => chosen.value ?? props.engine.mode, set: (id) => { chosen.value = id } })
+watch(tab, (mode) => emit('tab', mode), { immediate: true })
 const inUse = computed(() => MODE_NAMES[props.engine.mode] + (props.engine.preset ? ` · ${props.engine.preset}` : ''))
 
 async function use(event: Event, mode: 'automatic' | 'custom') {

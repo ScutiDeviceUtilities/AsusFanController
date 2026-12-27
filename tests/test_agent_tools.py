@@ -14,9 +14,12 @@ from asusfancontrol.engine.engine import FanEngine
 from asusfancontrol.engine.pipe_server import PipeServer
 from asusfancontrol.engine_client import EngineClient
 from asusfancontrol.fan_state import FanState
+from asusfancontrol.gpu_sensor import GpuSensor
 from asusfancontrol.history import History
+from asusfancontrol.light_worker import LightWorker
 from asusfancontrol.web.bridge import ApiError, Bridge
 from test_engine import FakeFans
+from test_keyboard_light import LIGHT, FakeKeyboard
 
 
 @pytest.fixture
@@ -29,7 +32,8 @@ def app(qtbot, tmp_path):
     server.start(partial(handle_line, engine))
     client = EngineClient(name)
     app = type("App", (), {})()
-    app.qtbot, app.client, app.fans = qtbot, client, FanState(client)
+    app.gpu, app.light = GpuSensor(), LightWorker(FakeKeyboard())
+    app.qtbot, app.client, app.fans = qtbot, client, FanState(client, app.gpu, app.light)
     app.methods = build_methods(client, app.fans, History(), None)
     app.box = ToolBox(build_tools(app.fans, app.methods), lambda: "", lambda _text: None)
     client.start()
@@ -66,6 +70,15 @@ def test_answers_show_the_state_after_the_change(app):
     assert call(app, "apply_fan_preset", name="Silent")["preset"] == "Silent"
     assert call(app, "set_fan_mode", mode="custom")["mode"] == "custom"
     assert call(app, "set_fan_mode", mode="automatic")["mode"] == "automatic"
+
+
+def test_the_window_adds_the_gpu_and_the_light(app):
+    app.gpu.temp = 71
+    app.methods["set_lighting"](**LIGHT | {"source": "gpu"}).start(lambda _reply: None)
+    app.qtbot.waitUntil(lambda: app.fans.engine["lighting"]["enabled"])
+    assert call(app, "get_fans")["gpu_temp_c"] == 71
+    app.light.step()
+    assert app.light._keyboard.calls == ["on", (255, 0, 0)] and app.fans.engine["lighting"]["error"] == ""
 
 
 def test_settings_and_presets(app):

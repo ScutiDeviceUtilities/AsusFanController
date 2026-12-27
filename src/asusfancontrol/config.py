@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
+from .lighting import Lighting, saved_lighting
 
 MIN_POLL_INTERVAL_MS = 500
 MAX_POLL_INTERVAL_MS = 10000
@@ -66,6 +67,7 @@ class AppConfig:
     # Full-speed RPM, used to show a % in Automatic (Default) mode, where the
     # driver reports only RPM. 6300 is the confirmed max of the original laptop.
     max_fan_rpm: int = 6300
+    lighting: Lighting = field(default_factory=Lighting)
 
     @staticmethod
     def default() -> AppConfig:
@@ -84,6 +86,7 @@ def save_config(path: Path, config: AppConfig) -> None:
         "poll_interval_ms": config.poll_interval_ms,
         "start_with_windows": config.start_with_windows,
         "max_fan_rpm": config.max_fan_rpm,
+        "lighting": asdict(config.lighting),
     }
     # Write beside the target, then swap it in: a crash mid-write leaves only
     # a stray temp file, never a truncated config.json that load_config would
@@ -140,6 +143,7 @@ def load_config(path: Path) -> AppConfig:
             ),
             start_with_windows=data.get("start_with_windows", defaults.start_with_windows),
             max_fan_rpm=_positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm),
+            lighting=saved_lighting(data.get("lighting")),
         )
     except (KeyError, TypeError, ValueError):
         return defaults

@@ -24,7 +24,7 @@ class History:
         if self._readings and now - self._readings[-1]["at"] < LEAST_S:
             return
         rpms = [fan["rpm"] for fan in engine["fans"]]
-        self._readings.append({"at": now, "temp": engine["temp"], "rpms": rpms})
+        self._readings.append({"at": now, "temp": engine["temp"], "gpu": engine["gpuTemp"], "rpms": rpms})
         self._drop_old(now)
 
     def view(self) -> list[dict[str, Any]]:

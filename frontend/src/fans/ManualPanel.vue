@@ -3,7 +3,7 @@ import { ref, useId, watch } from 'vue'
 import { useApi } from '../api/api'
 import type { EngineState } from '../api/api'
 import { errorText } from '../lib/format'
-import { percent } from '../lib/units'
+import { fanName, percent } from '../lib/units'
 import RangeSlider from '../ui/RangeSlider.vue'
 import SavePresetDialog from './SavePresetDialog.vue'
 import { throttle } from './throttle'
@@ -40,7 +40,7 @@ function set(fan: number, pct: number) {
   <div class="manual">
     <p class="muted">Moving a slider switches to Manual at once. At 90 °C all fans go to 100 % until the CPU is below 80 °C.</p>
     <div v-for="(pct, fan) in speeds" :key="fan" class="fan">
-      <label :for="`${id}-${fan}`">Fan {{ fan + 1 }}</label>
+      <label :for="`${id}-${fan}`">{{ fanName(fan) }}</label>
       <RangeSlider :id="`${id}-${fan}`" :model-value="pct" :disabled="disabled" :aria-valuetext="percent(pct)" @update:model-value="set(fan, $event)" />
       <output class="number" :for="`${id}-${fan}`">{{ percent(pct) }}</output>
     </div>
@@ -52,7 +52,7 @@ function set(fan: number, pct: number) {
 
 <style scoped>
 .manual { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.fan { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch; align-items: center; gap: 16px; }
+.fan { display: grid; grid-template-columns: auto minmax(0, 1fr) 7ch; align-items: center; gap: 16px; }
 .fan > label { font-weight: 600; }
 .fan > output { text-align: end; }
 </style>

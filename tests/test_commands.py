@@ -28,7 +28,10 @@ class FakeEngine:
         return future
 
 
+LIGHT = {"enabled": True, "source": "cpu", "transition": True, "brightness": 80, "own": False,
+         "ranges": [[0, "#0050ff"], [50, "#00ff40"]], "gauge": [[40, "#00d060"], [90, "#ff0000"]]}
 GOOD = [
+    ("set_lighting", LIGHT),
     ("set_mode", {"mode": "custom"}),
     ("set_speed", {"fan": 1, "pct": 0}),
     ("set_speed", {"fan": 0, "pct": 100}),
@@ -40,6 +43,16 @@ GOOD = [
     ("set_max_rpm", {"rpm": 20000}),
 ]
 BAD = [
+    ("set_lighting", {"enabled": True}),
+    ("set_lighting", {**LIGHT, "enabled": 1}),
+    ("set_lighting", {**LIGHT, "source": ["cpu"]}),
+    ("set_lighting", {**LIGHT, "brightness": 101}),
+    ("set_lighting", {**LIGHT, "ranges": LIGHT["ranges"][:1]}),
+    ("set_lighting", {**LIGHT, "ranges": [[n, "#0050ff"] for n in range(9)]}),
+    ("set_lighting", {**LIGHT, "ranges": [[1, "#0050ff"], [50, "#00ff40"]]}),
+    ("set_lighting", {**LIGHT, "ranges": [[0, "#0050ff"], [50, "#00ff401"]]}),
+    ("set_lighting", {**LIGHT, "gauge": [[40, "#00d060"], [40, "#ff0000"]]}),
+    ("set_lighting", {**LIGHT, "gauge": [[40, "#00d060"], [101, "#ff0000"]]}),
     ("nope", {}),
     (None, {}),
     ("set_mode", {"mode": "manual"}),
