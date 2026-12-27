@@ -81,9 +81,11 @@ place.
   - a minimum floor (e.g. 20%) — fans never go fully off while this mode
     is active;
   - hysteresis — a new set command is only issued if the target differs
-    from the last-applied value by more than a threshold, and a downward
-    change must be sustained across two consecutive polls before being
-    applied — to prevent audible fan-speed hunting near curve breakpoints.
+    from the last-applied value by more than a threshold;
+  - no hunting — the average temperature of 6 seconds decides, a higher
+    speed stays for 30 seconds, and then falls by at most 10 % every
+    3 seconds. (Until 0.1.4 a fall waited for two polls, which is only one
+    second at a short poll interval.)
 
 Switching away from any mode (to Manual, another Preset, or Automatic)
 immediately stops that mode's background behavior (e.g. leaving Automatic

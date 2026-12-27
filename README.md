@@ -32,7 +32,8 @@ copies it from the local ASUS driver store at every start, see
 
 - **Automatic (Default)**: the motherboard controls the fans
 - **Automatic (Override)**: a curve from temperature to speed, moved by mouse,
-  keyboard or numbers. Never below 20 %, and 100 % from 90 °C
+  keyboard or numbers. Never below 20 %, and 100 % when 90 °C lasts.
+  Short temperature jumps do not move the fans up and down
 - **Manual**: one slider per fan. At 90 °C all fans go to 100 % until the CPU is
   below 80 °C
 - Built-in presets (Silent, Balanced, Performance, Turbo) and your own

@@ -225,9 +225,9 @@ class FanEngine:
 
     def _control(self, temp: int) -> None:
         if self._mode == Mode.CUSTOM:
-            speed = self._curve.next_speed(temp)
+            speed = self._curve.next_speed(temp, self._clock())
             if speed is not None:
-                if temp >= self._curve.critical_temp:
+                if speed == 100 and temp >= self._curve.critical_temp:
                     log.warning("Critical temperature %d C: fans forced to 100%%", temp)
                 for fan in range(len(self._rpms)):
                     self._want(fan, speed)

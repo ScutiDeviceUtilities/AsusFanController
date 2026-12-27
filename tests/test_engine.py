@@ -219,14 +219,14 @@ class TestControl:
         rig.do("set_curve", points=[[40, 20], [80, 100]])
         rig.do("set_mode", mode="custom")
         assert rig.new_calls() == [(0, 40), (1, 40)]
-        rig.poll(temp=70)
-        assert rig.new_calls() == [(0, 80), (1, 80)]
+        rig.poll(4, temp=70)
+        assert rig.new_calls()[-2:] == [(0, 80), (1, 80)]
 
     def test_critical_temperature_overrides_a_quiet_curve(self, rig):
         rig.do("set_curve", points=[[0, 20], [100, 20]])
         rig.do("set_mode", mode="custom")
         rig.new_calls()
-        rig.poll(temp=90)
+        rig.poll(4, temp=90)
         assert rig.new_calls() == [(0, 100), (1, 100)]
 
     def test_only_the_newest_speed_is_sent(self, rig):

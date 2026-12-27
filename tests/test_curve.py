@@ -1,3 +1,5 @@
+import pytest
+
 from asusfancontrol.curve import FanCurve, CurveController
 
 
@@ -29,120 +31,48 @@ class TestFanCurveInterpolate:
         assert curve.interpolate(100) == 40
 
 
-class TestCurveControllerFloor:
-    def test_result_never_below_minimum_floor(self):
-        curve = FanCurve([(30, 0), (70, 10)])
-        controller = CurveController(curve, min_floor=20, hysteresis=0, sustain_ticks=1)
-        assert controller.next_speed(30) == 20
-
-    def test_result_above_floor_passes_through(self):
-        curve = FanCurve([(30, 50)])
-        controller = CurveController(curve, min_floor=20, hysteresis=0, sustain_ticks=1)
-        assert controller.next_speed(30) == 50
+def run(points, temps, every=1.0, **options):
+    """The speed after each reading."""
+    controller, speed, seen = CurveController(FanCurve(points), **options), None, []
+    for number, temp in enumerate(temps):
+        new = controller.next_speed(temp, number * every)
+        speed = speed if new is None else new
+        seen.append(speed)
+    return seen
 
 
-class TestCurveControllerHysteresis:
-    def test_first_call_always_applies(self):
-        curve = FanCurve([(30, 50)])
-        controller = CurveController(curve, min_floor=0, hysteresis=5, sustain_ticks=1)
-        assert controller.next_speed(30) == 50
-
-    def test_small_change_within_threshold_is_suppressed(self):
-        curve = FanCurve([(30, 50), (31, 53)])
-        controller = CurveController(curve, min_floor=0, hysteresis=5, sustain_ticks=1)
-        controller.next_speed(30)
-        assert controller.next_speed(31) is None
-
-    def test_change_beyond_threshold_applies(self):
-        curve = FanCurve([(30, 50), (40, 80)])
-        controller = CurveController(curve, min_floor=0, hysteresis=5, sustain_ticks=1)
-        controller.next_speed(30)
-        assert controller.next_speed(40) == 80
-
-    def test_upward_change_beyond_threshold_applies_immediately_without_sustain(self):
-        curve = FanCurve([(30, 20), (40, 80)])
-        controller = CurveController(curve, min_floor=0, hysteresis=5, sustain_ticks=3)
-        controller.next_speed(30)
-        assert controller.next_speed(40) == 80
+def changes(seen):
+    return sum(a != b for a, b in zip(seen, seen[1:], strict=False))
 
 
-class TestCurveControllerSustain:
-    def test_downward_change_not_applied_until_sustained(self):
-        curve = FanCurve([(30, 80), (70, 20)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=2, max_step_down=10)
-        controller.next_speed(30)
-        assert controller.next_speed(70) is None
-        # sustained now, but a 60-point drop eases in <=10-point steps
-        # rather than jumping straight to the target
-        assert controller.next_speed(70) == 70
+class TestCurveController:
+    def test_never_below_the_floor(self):
+        assert run([(30, 0), (70, 10)], [30, 70]) == [20, 20]
+        assert run([(30, 50)], [30]) == [50]
 
-    def test_downward_sustain_resets_if_temp_bounces_back_up_before_sustained(self):
-        curve = FanCurve([(30, 80), (70, 20)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=2, max_step_down=10)
-        controller.next_speed(30)
-        assert controller.next_speed(70) is None
-        assert controller.next_speed(30) is None
-        assert controller.next_speed(70) is None
-        assert controller.next_speed(70) == 70
+    def test_small_changes_are_not_worth_it(self):
+        assert changes(run([(0, 0), (100, 100)], [50, 53] * 100)) == 0
 
+    def test_lasting_heat_raises_the_speed_within_seconds(self):
+        seen = run([(40, 20), (80, 100)], [40] * 10 + [80] * 10)
+        assert seen[9] == 20 and seen[11] > 20 and seen[15] >= 95
 
-class TestCurveControllerEasingDown:
-    def test_sudden_drop_glides_down_in_max_step_down_increments(self):
-        curve = FanCurve([(30, 90), (70, 20)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=1, max_step_down=10)
-        controller.next_speed(30)  # establishes last_applied = 90
-        # sustain_ticks=1, so the very next low reading starts easing
-        assert controller.next_speed(70) == 80
-        assert controller.next_speed(70) == 70
-        assert controller.next_speed(70) == 60
-        assert controller.next_speed(70) == 50
-        assert controller.next_speed(70) == 40
-        assert controller.next_speed(70) == 30
-        assert controller.next_speed(70) == 20
-        # reached the target: stays there, no further change emitted
-        assert controller.next_speed(70) is None
+    @pytest.mark.parametrize("every", [0.5, 2, 5])
+    def test_a_higher_speed_stays_30_seconds_whatever_the_read_interval(self, every):
+        hot = int(20 / every)
+        seen = run([(40, 30), (80, 80)], [80] * hot + [40] * int(120 / every), every)
+        first_fall = next(at for at, speed in enumerate(seen) if speed < 80)
+        assert 30 <= (first_fall - (hot - 1)) * every <= 40
+        assert all(0 <= a - b <= 10 for a, b in zip(seen, seen[1:], strict=False)) and seen[-1] < 35
 
-    def test_glide_continues_without_resustaining_each_step(self):
-        curve = FanCurve([(30, 90), (70, 20)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=3, max_step_down=10)
-        controller.next_speed(30)  # last_applied = 90
-        assert controller.next_speed(70) is None  # sustain count 1
-        assert controller.next_speed(70) is None  # sustain count 2
-        assert controller.next_speed(70) == 80  # sustain count 3: easing starts
-        # no re-sustaining needed for subsequent steps of the same glide
-        assert controller.next_speed(70) == 70
-        assert controller.next_speed(70) == 60
+    def test_short_jumps_do_not_move_the_fans_up_and_down(self):
+        temps = ([58, 62, 60, 92, 91, 64, 59, 61, 57, 63] + [60, 58, 61, 59, 62, 60, 57, 60, 61, 59]) * 30
+        seen = run([(60, 30), (75, 50), (90, 80)], temps)
+        assert changes(seen) <= 4 and max(seen) < 80
 
-    def test_small_total_drop_completes_in_one_step_once_sustained(self):
-        curve = FanCurve([(30, 50), (70, 45)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=1, max_step_down=10)
-        controller.next_speed(30)  # last_applied = 50
-        assert controller.next_speed(70) == 45
+    def test_lasting_critical_heat_gives_full_speed_despite_a_quiet_curve(self):
+        assert run([(30, 20), (100, 20)], [89] * 10)[-1] == 20
+        assert run([(30, 20), (100, 20)], [50] * 6 + [92] * 6)[-1] == 100
 
-    def test_rising_temp_cancels_the_glide_and_responds_immediately(self):
-        curve = FanCurve([(30, 90), (50, 20), (70, 90)])
-        controller = CurveController(curve, min_floor=0, hysteresis=0, sustain_ticks=1, max_step_down=10)
-        controller.next_speed(30)  # last_applied = 90
-        assert controller.next_speed(50) == 80  # easing down begins
-        assert controller.next_speed(50) == 70  # still easing
-        # temp jumps back up mid-glide: respond immediately, don't keep easing
-        assert controller.next_speed(70) == 90
-
-
-class TestCriticalTemp:
-    def test_at_critical_temp_goes_to_full_speed_despite_quiet_curve(self):
-        curve = FanCurve([(30, 20), (100, 20)])
-        controller = CurveController(curve, critical_temp=90)
-        assert controller.next_speed(50) == 20
-        assert controller.next_speed(90) == 100
-
-    def test_critical_bypasses_hysteresis_and_repeats_as_none(self):
-        curve = FanCurve([(30, 20), (100, 20)])
-        controller = CurveController(curve, critical_temp=90)
-        assert controller.next_speed(95) == 100
-        assert controller.next_speed(96) is None
-
-    def test_below_critical_uses_normal_curve(self):
-        curve = FanCurve([(30, 20), (100, 20)])
-        controller = CurveController(curve, critical_temp=90)
-        assert controller.next_speed(89) == 20
+    def test_full_speed_is_reached_from_just_below(self):
+        assert run([(30, 97), (100, 97)], [50] * 6 + [92] * 6)[-1] == 100
