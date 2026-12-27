@@ -1,5 +1,6 @@
 {
   "state": [],
+  "history": [],
   "set_mode": ["mode"],
   "set_speed": ["fan", "pct"],
   "apply_preset": ["name"],

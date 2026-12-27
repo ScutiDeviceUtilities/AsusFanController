@@ -28,6 +28,8 @@ export interface EngineState {
 /** `engine` is null while the fan engine is not running. */
 export interface AppState { engine: EngineState | null }
 
+export interface Reading { at: number; temp: number; rpms: number[] }
+
 export interface Settings { autostart: boolean }
 
 export interface Update { latest: string; newer: boolean }
@@ -37,10 +39,13 @@ export interface McpCategory { id: string; title: string; hint: string; on: bool
 export interface Mcp { enabled: boolean; running: boolean; error: string; url: string; categories: McpCategory[] }
 export type McpClient = 'claude' | 'codex' | 'json'
 
-export interface Events { state: AppState; mcp: Mcp }
+/** `history` comes each time the window is shown again. */
+export interface Events { state: AppState; history: Reading[]; mcp: Mcp }
 
 export interface Api {
   getState(): Promise<AppState>
+  /** The last ten minutes, also from while the page was closed. */
+  getHistory(): Promise<Reading[]>
   setMode(mode: 'automatic' | 'custom'): Promise<void>
   setSpeed(fan: number, pct: number): Promise<void>
   applyPreset(name: string): Promise<void>
@@ -70,6 +75,7 @@ export interface Api {
 export function hostApi({ call, on }: Host): Api {
   return {
     getState: () => call('state'),
+    getHistory: () => call('history'),
     setMode: (mode) => call('set_mode', { mode }),
     setSpeed: (fan, pct) => call('set_speed', { fan, pct }),
     applyPreset: (name) => call('apply_preset', { name }),

@@ -8,12 +8,13 @@ from typing import Any, Literal
 
 from .engine_client import EngineClient
 from .fan_state import FanState
+from .history import History
 from .web.bridge import ApiError, Later
 
 log = logging.getLogger(__name__)
 
 
-def build_methods(client: EngineClient, fans: FanState, autostart: Any) -> dict[str, Callable]:
+def build_methods(client: EngineClient, fans: FanState, history: History, autostart: Any) -> dict[str, Callable]:
     """`autostart` is the module of that name or a stand-in. The engine checks the values itself."""
 
     def ask(method: str, **args: Any) -> Later:
@@ -60,6 +61,7 @@ def build_methods(client: EngineClient, fans: FanState, autostart: Any) -> dict[
     # `stop` is not here on purpose: only the installer ends the engine.
     return {
         "state": fans.view,
+        "history": history.view,
         "set_mode": set_mode,
         "set_speed": set_speed,
         "apply_preset": apply_preset,

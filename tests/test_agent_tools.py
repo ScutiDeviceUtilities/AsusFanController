@@ -14,6 +14,7 @@ from asusfancontrol.engine.engine import FanEngine
 from asusfancontrol.engine.pipe_server import PipeServer
 from asusfancontrol.engine_client import EngineClient
 from asusfancontrol.fan_state import FanState
+from asusfancontrol.history import History
 from asusfancontrol.web.bridge import ApiError, Bridge
 from test_engine import FakeFans
 
@@ -29,7 +30,7 @@ def app(qtbot, tmp_path):
     client = EngineClient(name)
     app = type("App", (), {})()
     app.qtbot, app.client, app.fans = qtbot, client, FanState(client)
-    app.methods = build_methods(client, app.fans, None)
+    app.methods = build_methods(client, app.fans, History(), None)
     app.box = ToolBox(build_tools(app.fans, app.methods), lambda: "", lambda _text: None)
     client.start()
     qtbot.waitUntil(lambda: bool(app.fans.engine and app.fans.engine["ready"] and app.fans.engine["temp"]))

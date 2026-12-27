@@ -36,7 +36,7 @@ copies it from the local ASUS driver store at every start, see
 - **Manual**: one slider per fan. At 90 °C all fans go to 100 % until the CPU is
   below 80 °C
 - Built-in presets (Silent, Balanced, Performance, Turbo) and your own
-- Temperature and speed of the last 10 minutes while the window is open
+- Temperature and speed of the last 10 minutes, also recorded while the window is minimized or in the tray
 - Start with Windows, in the tray
 
 ## Install

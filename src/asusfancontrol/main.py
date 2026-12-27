@@ -42,6 +42,7 @@ def run_window() -> int:
     from .app_api import build_methods
     from .engine_client import EngineClient
     from .fan_state import FanState
+    from .history import History
     from .instance import acquire_instance_lock, serve_instance, wake_running_instance
     from .logging_setup import setup_logging
     from .paths import assets_dir
@@ -69,7 +70,9 @@ def run_window() -> int:
     saved = QSettings(str(data_folder() / "window.ini"), QSettings.Format.IniFormat)
     client = EngineClient()
     fans = FanState(client)
-    methods = build_methods(client, fans, autostart)
+    history = History()
+    fans.changed.connect(lambda: history.record(fans.engine))
+    methods = build_methods(client, fans, history, autostart)
     box = ToolBox(
         build_tools(fans, methods), lambda: str(saved.value("mcp", "")), lambda text: saved.setValue("mcp", text)
     )
@@ -90,6 +93,7 @@ def run_window() -> int:
     feed = Feed(bridge, "state", fans.view, window)
     fans.changed.connect(feed.poke)
     window.visible_changed.connect(feed.set_active)
+    window.visible_changed.connect(lambda visible: bridge.send("history", history.view()) if visible else None)
     mcp_feed = Feed(bridge, "mcp", bridge.methods["mcp"], window)
     mcp.changed.connect(mcp_feed.poke)
     window.visible_changed.connect(mcp_feed.set_active)

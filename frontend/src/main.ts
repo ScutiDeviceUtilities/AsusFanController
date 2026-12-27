@@ -4,7 +4,7 @@ import './styles/index.css'
 import { apiKey, hostApi } from './api/api'
 import { connectHost } from './api/host'
 import App from './App.vue'
-import { record } from './fans/history'
+import { history, record } from './fans/history'
 import { put } from './lib/data'
 import { trackIntent } from './lib/intent'
 import { createAppRouter } from './router'
@@ -20,6 +20,8 @@ api.on('state', (state) => {
   put(api, 'state', state)
   record(state)
 })
+api.on('history', (readings) => { history.value = readings })
+api.getHistory().then((readings) => { if (readings.length) history.value = readings }, () => {})
 api.on('mcp', (mcp) => put(api, 'mcp', mcp))
 const router = createAppRouter(api)
 
