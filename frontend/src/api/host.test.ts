@@ -61,7 +61,7 @@ test('every method is sent with exactly the arguments the app knows', () => {
   const values: { [name in keyof typeof api]: Parameters<Api[name]> } = {
     getState: [], setMode: ['custom'], setSpeed: [0, 50], applyPreset: ['a'], savePreset: ['a', [1, 2]], deletePreset: ['a'],
     setCurve: [[[40, 20], [60, 50]]], setPoll: [2000], setMaxRpm: [6300], getSettings: [], saveSettings: [{ autostart: true }],
-    getMcp: [], setMcp: [true], setMcpCategory: ['read', true], setMcpTool: ['get_fans', true], copyMcp: ['claude'], newMcpKey: [],
+    getVersion: [], checkUpdate: [], openRelease: [], getMcp: [], setMcp: [true], setMcpCategory: ['read', true], setMcpTool: ['get_fans', true], copyMcp: ['claude'], newMcpKey: [],
   }
   for (const [name, args] of Object.entries(values)) (api as Record<string, (...args: unknown[]) => Promise<unknown>>)[name]!(...args).catch(() => {})
   expect(Object.fromEntries(calls.map(({ method, args }) => [method, Object.keys(args)]))).toEqual(methods)

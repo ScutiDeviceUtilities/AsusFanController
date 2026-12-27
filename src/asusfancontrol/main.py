@@ -14,9 +14,12 @@ MCP_PORT = 26514
 MCP_KEY = ("ASUS Fan Controller MCP", "key")  # its place in Windows Credential Manager
 
 
+def app_folder() -> Path:
+    return Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parents[2]  # type: ignore[attr-defined]
+
+
 def pages_folder() -> Path:
-    base = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parents[2]  # type: ignore[attr-defined]
-    return base / "frontend" / "dist"
+    return app_folder() / "frontend" / "dist"
 
 
 def data_folder() -> Path:
@@ -28,6 +31,7 @@ def run_window() -> int:
     import keyring
     from PySide6.QtCore import QSettings
     from PySide6.QtGui import QIcon
+    from PySide6.QtNetwork import QNetworkAccessManager
     from PySide6.QtWidgets import QApplication
 
     from .agent_tools import INSTRUCTIONS, build_tools
@@ -44,6 +48,7 @@ def run_window() -> int:
     from .tray import NAME, Tray
     from .web.bridge import Bridge, Feed
     from .web.scheme import register_scheme
+    from .web.updates import app_version, update_methods
     from .web.window import WebWindow
 
     if FROZEN:
@@ -70,7 +75,9 @@ def run_window() -> int:
     )
     key = Key(lambda: keyring.get_password(*MCP_KEY), lambda value: keyring.set_password(*MCP_KEY, value))
     mcp = McpServer("asusfancontroller", INSTRUCTIONS, box, key.read, AsyncRunner(), MCP_PORT)
-    bridge = Bridge(methods | mcp_methods(mcp, box, key))
+    version = app_version(app_folder() / "pyproject.toml")
+    updates = update_methods(QNetworkAccessManager(app), "AsusFanController", version)
+    bridge = Bridge(methods | updates | mcp_methods(mcp, box, key))
     window = WebWindow(
         bridge,
         pages_folder(),

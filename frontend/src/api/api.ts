@@ -30,6 +30,8 @@ export interface AppState { engine: EngineState | null }
 
 export interface Settings { autostart: boolean }
 
+export interface Update { latest: string; newer: boolean }
+
 export interface McpTool { name: string; title: string; on: boolean }
 export interface McpCategory { id: string; title: string; hint: string; on: boolean; tools: McpTool[] }
 export interface Mcp { enabled: boolean; running: boolean; error: string; url: string; categories: McpCategory[] }
@@ -50,6 +52,11 @@ export interface Api {
   setMaxRpm(rpm: number): Promise<void>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<void>
+  getVersion(): Promise<string>
+  /** Asks GitHub for the newest release. */
+  checkUpdate(): Promise<Update>
+  /** Opens the download page in the user's browser. */
+  openRelease(): Promise<void>
   getMcp(): Promise<Mcp>
   setMcp(on: boolean): Promise<void>
   setMcpCategory(category: string, on: boolean): Promise<void>
@@ -73,6 +80,9 @@ export function hostApi({ call, on }: Host): Api {
     setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),
+    getVersion: () => call('version'),
+    checkUpdate: () => call('check_update'),
+    openRelease: () => call('open_release'),
     getMcp: () => call('mcp'),
     setMcp: (enabled) => call('set_mcp', { on: enabled }),
     setMcpCategory: (category, enabled) => call('set_mcp_category', { category, on: enabled }),

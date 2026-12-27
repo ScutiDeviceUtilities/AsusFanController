@@ -5,6 +5,7 @@ import EngineNotice from '../fans/EngineNotice.vue'
 import { useEngine } from '../fans/useEngine'
 import { change, useData } from '../lib/data'
 import { errorText } from '../lib/format'
+import UpdateField from '../shell/UpdateField.vue'
 import { focusError } from '../ui/focus-error'
 import RangeSlider from '../ui/RangeSlider.vue'
 import RetryButton from '../ui/RetryButton.vue'
@@ -65,6 +66,7 @@ async function save() {
             <SelectMenu :value="theme" label="Theme" :options="THEMES" @update:value="theme = $event as Theme" />
             <p class="hint">Changes at once. System follows Windows.</p>
           </div>
+          <UpdateField />
         </section>
         <section class="panel">
           <h3>Fan engine</h3>

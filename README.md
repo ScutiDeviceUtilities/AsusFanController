@@ -66,6 +66,12 @@ against `AsusFanController-Setup.exe.sha256`:
 (Get-FileHash .\AsusFanController-Setup.exe -Algorithm SHA256).Hash.ToLower()
 ```
 
+### Update
+
+Settings, `Check for updates` asks GitHub for the newest version and can open
+its download page. The app does this only when you press the button. Installed:
+run the new Setup. Portable: run `Stop fan engine.bat`, then replace the folder.
+
 ## AI agents (MCP)
 
 The MCP page lets AI agents on this computer use the app. It is off at first.
