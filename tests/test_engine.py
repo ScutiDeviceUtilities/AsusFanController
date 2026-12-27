@@ -39,6 +39,11 @@ class FakeFans:
         self.calls.append("auto")
 
 
+class FakeGpu:
+    found = True
+    temp = None
+
+
 class Rig:
     """An engine driven by hand with a fake clock."""
 
@@ -48,7 +53,8 @@ class Rig:
         self.path = path / "config.json"
         if config:
             self.path.write_text(json.dumps(config))
-        self.engine = FanEngine(self.fans, self.path, lambda *_: None, clock=lambda: self.now)
+        self.gpu = FakeGpu()
+        self.engine = FanEngine(self.fans, self.gpu, self.path, lambda *_: None, clock=lambda: self.now)
         self.engine._connect()
         self.engine._load()
         self.engine.step()
@@ -99,7 +105,7 @@ class TestStartAndStop:
         assert Rig(tmp_path).state["ready"]
 
     def _run(self, tmp_path, fans):
-        engine = FanEngine(fans, tmp_path / "c.json", lambda *_: None)
+        engine = FanEngine(fans, FakeGpu(), tmp_path / "c.json", lambda *_: None)
         errors = []
 
         def run():
@@ -227,6 +233,41 @@ class TestControl:
         rig.do("set_mode", mode="custom")
         rig.new_calls()
         rig.poll(4, temp=90)
+        assert rig.new_calls() == [(0, 100), (1, 100)]
+
+    def test_the_curve_follows_the_hotter_chip(self, rig):
+        rig.do("set_curve", points=[[40, 20], [80, 100]])
+        rig.gpu.temp = 70
+        rig.do("set_mode", mode="custom")
+        assert rig.new_calls() == [(0, 80), (1, 80)]
+        assert (rig.state["temp"], rig.state["gpuTemp"]) == (50, 70)
+        rig.gpu.temp = None  # asleep
+        rig.poll(60)
+        assert rig.new_calls()[-2:] == [(0, 40), (1, 40)]
+
+    def test_the_heat_guard_ignores_the_gpu(self, rig):
+        rig.do("apply_preset", name="Silent")
+        rig.gpu.temp = 95
+        rig.poll()
+        assert not rig.state["heatGuard"]
+
+    @pytest.mark.parametrize("start", [("set_mode", {"mode": "custom"}), ("apply_preset", {"name": "Balanced"})])
+    def test_speeds_are_repeated_every_30_seconds(self, rig, start):
+        rig.do("set_curve", points=[[0, 50], [100, 50]])
+        rig.do(start[0], **start[1])
+        rig.new_calls()
+        rig.poll(14)
+        assert rig.new_calls() == []
+        rig.poll(2)
+        assert rig.new_calls() == [(0, 50), (1, 50)]
+
+    def test_a_repeat_keeps_the_heat_guard_and_leaves_automatic_alone(self, rig):
+        rig.poll(40)
+        assert rig.new_calls() == []
+        rig.do("apply_preset", name="Silent")
+        rig.poll(temp=95)
+        rig.new_calls()
+        rig.poll(10)
         assert rig.new_calls() == [(0, 100), (1, 100)]
 
     def test_only_the_newest_speed_is_sent(self, rig):

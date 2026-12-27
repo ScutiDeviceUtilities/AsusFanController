@@ -102,7 +102,8 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         ]),
         Category("settings", "Curve and settings", "Change the curve, poll interval and highest RPM.", [
             Tool("set_fan_curve", "Set the curve", "2 to 20 points of [temperature in C, percent], temperatures rising "
-                 "from 0 to 100. Replaces the saved curve. Below 20 percent counts as 20, and from 90 C it is 100.",
+                 "from 0 to 100. The hotter of CPU and GPU counts. Replaces the saved curve. Below 20 percent counts "
+                 "as 20, and from 90 C it is 100.",
                  set_fan_curve),
             Tool("set_poll_interval", "Set the poll interval", "How often the engine reads the temperature, 500 to "
                  "10000 ms.", set_poll_interval),

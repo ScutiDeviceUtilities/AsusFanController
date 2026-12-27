@@ -8,11 +8,15 @@ from __future__ import annotations
 import ctypes
 import logging
 import threading
+import time
 from typing import Callable
 
 log = logging.getLogger(__name__)
 
 READ_EVERY_S = 2.0
+# At boot the engine may start before the NVIDIA driver.
+OPEN_TRIES = 10
+OPEN_RETRY_S = 30.0
 _SYSTEM32_ONLY = 0x800
 _SENSOR_GPU = 0
 
@@ -33,9 +37,12 @@ def open_nvidia() -> Callable[[], int]:
 
 
 class GpuSensor:
-    # shortcut: a driver update while the app runs ends the readings until the next start of the app.
-    def __init__(self, open_reader: Callable[[], Callable[[], int]] = open_nvidia) -> None:
+    # shortcut: a driver update while the engine runs ends the readings until the next start of the engine.
+    def __init__(
+        self, open_reader: Callable[[], Callable[[], int]] = open_nvidia, retry_s: float = OPEN_RETRY_S
+    ) -> None:
         self._open = open_reader
+        self._retry_s = retry_s
         self.found = False
         self.temp: int | None = None  # None: asleep or no GPU
 
@@ -44,13 +51,22 @@ class GpuSensor:
         threading.Thread(target=self._run, name="GPU sensor", daemon=True).start()
 
     def _run(self) -> None:
-        try:
-            read = self._open()
-        except (OSError, AttributeError) as error:
-            log.info("No GPU temperature: %s", error)
+        read = self._opened()
+        if read is None:
             return
         self.found = True
         pause = threading.Event()
         while True:
             self.temp = read() or None
             pause.wait(READ_EVERY_S)
+
+    def _opened(self) -> Callable[[], int] | None:
+        for attempt in range(OPEN_TRIES):
+            if attempt:
+                time.sleep(self._retry_s)
+            try:
+                return self._open()
+            except (OSError, AttributeError) as error:
+                if not attempt:
+                    log.info("No GPU temperature yet: %s", error)
+        return None

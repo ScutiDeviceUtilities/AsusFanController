@@ -33,7 +33,7 @@ export interface EngineState {
   error: string
   mode: Mode
   preset: string | null
-  /** Of the CPU, which the curve follows. */
+  /** Of the CPU. The curve follows the hotter of CPU and GPU. */
   temp: number | null
   /** Null while the GPU is off, or without an NVIDIA GPU. */
   gpuTemp: number | null

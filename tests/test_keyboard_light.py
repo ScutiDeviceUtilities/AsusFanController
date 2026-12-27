@@ -225,6 +225,19 @@ def test_a_pc_without_an_nvidia_gpu():
     def missing():
         raise OSError("no nvml.dll")
 
-    sensor = GpuSensor(missing)
+    sensor = GpuSensor(missing, retry_s=0)
     sensor._run()
     assert (sensor.found, sensor.temp) == (False, None)
+
+
+def test_an_nvidia_driver_that_starts_late():
+    answers = [OSError("not ready"), OSError("not ready"), lambda: 61]
+
+    def late():
+        answer = answers.pop(0)
+        if isinstance(answer, OSError):
+            raise answer
+        return answer
+
+    read = GpuSensor(late, retry_s=0)._opened()
+    assert read is not None and read() == 61

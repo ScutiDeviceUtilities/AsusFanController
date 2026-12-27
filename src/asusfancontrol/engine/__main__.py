@@ -20,6 +20,7 @@ from asusfancontrol.engine.pipe_server import PipeServer
 from asusfancontrol.engine.win_pipe import ERROR_FILE_NOT_FOUND, kernel32, open_client_pipe
 from asusfancontrol.engine.wire import PIPE_NAME, encode_line
 from asusfancontrol.fan_control import CtypesWinIoLibrary, FanControlError, FanController, WinIoLibrary
+from asusfancontrol.gpu_sensor import GpuSensor
 from asusfancontrol.logging_setup import setup_logging
 from asusfancontrol.paths import config_path, legacy_config_path
 
@@ -85,10 +86,12 @@ def run_engine() -> int:
         log.warning("Could not copy the ASUS driver library again, using the older copy if there is one: %s", exc)
 
     fans = _BootFans(_load_library)
-    engine = FanEngine(fans, path, server.broadcast)
+    gpu = GpuSensor()
+    engine = FanEngine(fans, gpu, path, server.broadcast)
     try:
         signal.signal(signal.SIGBREAK, signal.default_int_handler)
         threading.Thread(target=_watch, args=(engine,), name="watchdog", daemon=True).start()
+        gpu.start()
         server.start(partial(handle_line, engine))
         engine.run()
         return 0

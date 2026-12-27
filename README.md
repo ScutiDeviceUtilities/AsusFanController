@@ -32,7 +32,7 @@ copies it from the local ASUS driver store at every start, see
 
 - **Automatic (Default)**: the motherboard controls the fans
 - **Automatic (Override)**: a curve from temperature to speed, moved by mouse,
-  keyboard or numbers. Never below 20 %, and 100 % when 90 °C lasts.
+  keyboard or numbers. It follows the hotter of CPU and NVIDIA GPU. Never below 20 %, and 100 % when 90 °C lasts.
   Short temperature jumps do not move the fans up and down
 - **Manual**: one slider per fan. At 90 °C all fans go to 100 % until the CPU is
   below 80 °C
@@ -165,7 +165,7 @@ src/asusfancontrol/
   engine_client.py   the window's side of the pipe
   aura.py            colours the keyboard through Armoury Crate's Aura SDK
   light_worker.py    runs the keyboard light (keyboard_light.py) on its own thread
-  gpu_sensor.py      temperature of an NVIDIA GPU
+  gpu_sensor.py      temperature of an NVIDIA GPU, read by the engine
   fan_state.py       newest engine state, for the pages and the tray
   app_api.py         methods the pages may call
   agent_tools.py     what AI agents may do

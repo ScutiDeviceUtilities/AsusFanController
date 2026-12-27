@@ -37,7 +37,7 @@ function undo() {
 <template>
   <div class="curve-panel">
     <CurveEditor :points="points" :temp="engine.temp" :disabled="disabled" @save="save" />
-    <p class="hint">Drag a point to move it. Double-click an empty place to add one, right-click a point to remove it. Changes are saved at once. The fans never run below 20 % here, and run at 100 % when 90 °C lasts for a few seconds. Short jumps in temperature are ignored, and a higher speed stays for at least 30 seconds.</p>
+    <p class="hint">Drag a point to move it. Double-click an empty place to add one, right-click a point to remove it. Changes are saved at once. The hotter of CPU and GPU counts. The fans never run below 20 % here, and run at 100 % when 90 °C lasts for a few seconds. Short jumps in temperature are ignored, and a higher speed stays for at least 30 seconds.</p>
     <p v-if="error" class="error" role="alert">The curve was not saved. {{ error }} <button class="secondary" type="button" @click="undo">Undo change</button></p>
     <CurveTable :points="points" :disabled="disabled" @save="save" />
   </div>

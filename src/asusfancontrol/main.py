@@ -43,7 +43,6 @@ def run_window() -> int:
     from .aura import AuraKeyboard
     from .engine_client import EngineClient
     from .fan_state import FanState
-    from .gpu_sensor import GpuSensor
     from .history import History
     from .instance import acquire_instance_lock, serve_instance, wake_running_instance
     from .light_worker import LightWorker
@@ -72,8 +71,8 @@ def run_window() -> int:
     setup_logging(data_folder() / "app.log")
     saved = QSettings(str(data_folder() / "window.ini"), QSettings.Format.IniFormat)
     client = EngineClient()
-    gpu, light = GpuSensor(), LightWorker(AuraKeyboard())
-    fans = FanState(client, gpu, light)
+    light = LightWorker(AuraKeyboard())
+    fans = FanState(client, light)
     history = History()
     fans.changed.connect(lambda: history.record(fans.engine))
     methods = build_methods(client, fans, history, autostart)
@@ -104,7 +103,6 @@ def run_window() -> int:
     tray = Tray(icon, window, client, fans)
     tray.show()
     serve_instance(window)
-    gpu.start()
     light.start()
     client.start()
     mcp.follow_switch()

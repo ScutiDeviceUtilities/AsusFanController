@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 
 MAX_FAILED_POLLS = 3
 DRIVER_RETRY_S = 5.0
+# ASUS's own software may write over our speeds.
+REPEAT_S = 30.0
 # A poll this late means the PC slept, and the driver may have forgotten our speeds.
 SLEEP_GAP_S = 10.0
 HAND_BACK_TRIES = 3
@@ -45,15 +47,25 @@ class Fans(Protocol):
     def set_auto(self) -> None: ...
 
 
+class Gpu(Protocol):
+    @property
+    def found(self) -> bool: ...
+
+    @property
+    def temp(self) -> int | None: ...
+
+
 class FanEngine:
     def __init__(
         self,
         fans: Fans,
+        gpu: Gpu,
         config_path: Path,
         on_event: Callable[[str, dict], None],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._fans = fans
+        self._gpu = gpu
         self._settings = EngineSettings(config_path)
         self._on_event = on_event
         self._clock = clock
@@ -61,10 +73,12 @@ class FanEngine:
         self._ready = False
         self._mode = Mode.AUTOMATIC
         self._preset: str | None = None
-        self._temp: int | None = None
+        self._temp: int | None = None  # of the CPU
+        self._gpu_temp: int | None = None  # None: asleep or no NVIDIA GPU
         self._rpms: list[int] = []
         self._targets: dict[int, int] = {}  # wanted % per fan
         self._pending: dict[int, int] = {}  # newest % per fan, not sent yet
+        self._sent: dict[int, int] = {}
         self._auto_due = True  # set_auto still has to succeed
         self._curve = self._settings.new_curve()
         self._guard = HeatGuard()
@@ -72,6 +86,7 @@ class FanEngine:
         self._error = ""  # cleared by the next good poll
         self._notice = ""  # stays until the next mode change
         self._next_poll = clock()
+        self._next_repeat = clock() + REPEAT_S
 
         self._jobs = JobQueue()
         self._wake = threading.Event()
@@ -199,8 +214,10 @@ class FanEngine:
         read = self._try("polling", self._read)
         if read and self._temp is not None:
             self._control(self._temp)
+            if self._clock() >= self._next_repeat:
+                self._repeat()
         elif not read:
-            self._temp = None
+            self._temp = self._gpu_temp = None
         if self._send() and read:
             self._failed_polls = 0
             self._error = ""
@@ -224,14 +241,16 @@ class FanEngine:
             raise FanControlError("The fan driver reports no fans")
         if len(rpms) != len(self._rpms):
             self._curve = self._settings.new_curve()  # so a newly seen fan gets a speed too
-        self._temp, self._rpms = temp, list(rpms)
+        self._temp, self._gpu_temp, self._rpms = temp, self._gpu.temp, list(rpms)
 
     def _control(self, temp: int) -> None:
+        """The curve follows the hotter chip, the heat guard only the CPU."""
         if self._mode == Mode.CUSTOM:
-            speed = self._curve.next_speed(temp, self._clock())
+            hottest = max(temp, self._gpu_temp or 0)
+            speed = self._curve.next_speed(hottest, self._clock())
             if speed is not None:
-                if speed == 100 and temp >= self._curve.critical_temp:
-                    log.warning("Critical temperature %d C: fans forced to 100%%", temp)
+                if speed == 100 and hottest >= self._curve.critical_temp:
+                    log.warning("Critical temperature %d C: fans forced to 100%%", hottest)
                 for fan in range(len(self._rpms)):
                     self._want(fan, speed)
         elif self._mode == Mode.MANUAL:
@@ -250,11 +269,19 @@ class FanEngine:
             # A fan the user never set belongs to the EC again after the guard.
             self._auto_due = self._auto_due or len(self._targets) < len(self._rpms)
 
+    def _repeat(self) -> None:
+        self._next_repeat = self._clock() + REPEAT_S
+        if self._guard.active:
+            self._pending = {fan: 100 for fan in range(len(self._rpms))}
+        elif self._mode != Mode.AUTOMATIC:
+            self._pending = self._targets | self._pending
+
     def _send(self) -> bool:
         if self._auto_due:
             if not self._try("setting automatic mode", self._fans.set_auto):
                 return False
             self._auto_due = False
+            self._sent.clear()
             log.info("Fans handed to the EC")
         sent_all = True
         for fan, pct in list(self._pending.items()):
@@ -262,7 +289,9 @@ class FanEngine:
                 break
             if self._try("setting fan speed", partial(self._fans.set_fan_speed, fan, pct)):
                 del self._pending[fan]
-                log.info("Fan %d set to %d%%", fan, pct)
+                if self._sent.get(fan) != pct:  # a repeat is no news
+                    log.info("Fan %d set to %d%%", fan, pct)
+                self._sent[fan] = pct
             else:
                 sent_all = False  # stays pending for the next pass
         return sent_all
@@ -366,6 +395,8 @@ class FanEngine:
             "mode": self._mode.value,
             "preset": self._preset,
             "temp": self._temp,
+            "gpuTemp": self._gpu_temp,
+            "hasGpuSensor": self._gpu.found,
             "fans": [self._fan_state(fan, rpm) for fan, rpm in enumerate(self._rpms)],
             "heatGuard": self._guard.active,
             "curve": [[temp, speed] for temp, speed in self._settings.config.curve_points],

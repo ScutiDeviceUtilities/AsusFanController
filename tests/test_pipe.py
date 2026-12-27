@@ -140,9 +140,12 @@ class Fans:
     def set_auto(self):
         if self.ending and sys.argv[3] == "bad": raise OSError("no")
 
+class Gpu:
+    found, temp = False, None
+
 fans = Fans()
 server = PipeServer(sys.argv[1])
-engine = FanEngine(fans, Path(sys.argv[2]), server.broadcast)
+engine = FanEngine(fans, Gpu(), Path(sys.argv[2]), server.broadcast)
 server.start(partial(handle_line, engine))
 print("up", flush=True)
 # The first hand-back must work, or the engine never counts as ready.

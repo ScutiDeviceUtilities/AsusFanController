@@ -7,7 +7,6 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 
 from .engine_client import EngineClient
-from .gpu_sensor import GpuSensor
 from .light_worker import LightWorker
 from .lighting import Lighting
 
@@ -15,9 +14,9 @@ from .lighting import Lighting
 class FanState(QObject):
     changed = Signal()
 
-    def __init__(self, client: EngineClient, gpu: GpuSensor, light: LightWorker, parent: QObject | None = None) -> None:
+    def __init__(self, client: EngineClient, light: LightWorker, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._gpu, self._light = gpu, light
+        self._light = light
         self.engine: dict[str, Any] | None = None  # None while the engine is not running
         client.state_changed.connect(self._set)
         client.connected_changed.connect(lambda connected: None if connected else self._set(None))
@@ -27,12 +26,11 @@ class FanState(QObject):
         self.changed.emit()
 
     def _completed(self, engine: dict[str, Any]) -> dict[str, Any]:
-        """With what this program knows itself: the engine reads no GPU and colours no keyboard."""
-        gpu_temp, light = self._gpu.temp, Lighting(**engine["lighting"])
+        """The engine colours no keyboard, so this program adds the errors of that."""
+        light = Lighting(**engine["lighting"])
         if engine["temp"] is not None:
-            self._light.follow(light, engine["temp"], gpu_temp)
-        return {**engine, "gpuTemp": gpu_temp, "hasGpuSensor": self._gpu.found,
-                "lighting": {**engine["lighting"], "error": self._light.error}}
+            self._light.follow(light, engine["temp"], engine["gpuTemp"])
+        return {**engine, "lighting": {**engine["lighting"], "error": self._light.error}}
 
     def view(self) -> dict[str, Any]:
         return {"engine": self.engine}
