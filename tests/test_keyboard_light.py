@@ -16,6 +16,8 @@ LIGHT = {"enabled": True, "source": "cpu", "transition": False, "brightness": 10
 
 
 class FakeKeyboard:
+    splits = False
+
     def __init__(self):
         self.calls, self.fails = [], False
 
@@ -199,6 +201,7 @@ def test_a_laptop_keyboard_that_windows_dynamic_lighting_drives():
     keyboard.light_up()
     keyboard.paint((1, 2, 3), (4, 5, 6))
     assert sdk.log == ["taken", (0xF7EFF, [0x030201])]
+    assert not keyboard.splits
 
 
 @pytest.mark.parametrize(("count", "width", "shown"), [
@@ -211,6 +214,8 @@ def test_the_right_half_is_found_in_every_row(count, width, shown):
     keyboard.light_up()
     keyboard.paint((1, 0, 0), (2, 0, 0))
     assert "".join("_LR"[color] for color in sdk.log[-1][1]) == shown
+    keyboard.release()
+    assert keyboard.splits == ("R" in shown)
 
 
 def test_without_a_keyboard_the_other_lights_are_soon_left_alone():

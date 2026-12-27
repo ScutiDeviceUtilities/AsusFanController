@@ -5,7 +5,7 @@ The installer has been tested with real fans on one laptop, a TUF Gaming A16 (FA
 ## Keyboard light: tested on one ASUS laptop
 The Keyboard page colours the keyboard by temperature. It is off at first and needs Armoury Crate, because it goes through ASUS's own Aura SDK. While it is on, effects of other Aura devices may pause; turn it off or quit the app and Armoury Crate gets the lights back. On some laptops Armoury Crate does not offer the keyboard to other apps, and the page then says so.
 The app now also finds laptop keyboards that Windows Dynamic Lighting drives, such as the one of the TUF Gaming A16. Armoury Crate offers that keyboard as one light, so it gets one colour.
-**CPU left, GPU right** splits the keyboard between the two chips. The app works out the halves from ASUS's documentation, so please report a keyboard where they are wrong.
+The keyboard follows the CPU or the GPU. On a keyboard with separate lights, **CPU left, GPU right** splits it between the two chips; the choice appears once the light has been on. The app works out the halves from ASUS's documentation, so please report a keyboard where they are wrong.
 The GPU temperature, on the dial and for the curve, needs an NVIDIA GPU. The curve follows the hotter of CPU and GPU.
 
 ## Before you install

@@ -18,6 +18,8 @@ STOP_TIMEOUT_S = 3.0
 
 
 class SharedKeyboard(Keyboard, Protocol):
+    splits: bool
+
     def release(self) -> None: ...
 
 
@@ -35,6 +37,11 @@ class LightWorker:
     @property
     def error(self) -> str:
         return self._light.error
+
+    @property
+    def splits(self) -> bool:
+        """Whether the two halves can have their own colours."""
+        return self._keyboard.splits
 
     # -- any thread --
 

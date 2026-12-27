@@ -96,10 +96,11 @@ service (ASUS's Aura SDK), so Armoury Crate must be installed and running.
 - The window program does this, so it must run; the tray is enough.
 - Armoury Crate decides which devices other apps may colour. On some laptops it
   does not offer the keyboard; the Keyboard page then says so.
-- **CPU left, GPU right** colours each half by its own chip. While the GPU is off,
-  or on a keyboard with one light, the whole keyboard follows the CPU.
+- The keyboard follows the CPU or the GPU. A keyboard with separate lights also gets
+  **CPU left, GPU right**, once the light has been on: only then does the app know the
+  keyboard. While the GPU is off, that choice follows the CPU.
 - Tested on a TUF Gaming A16 (FA607NUG): Armoury Crate offers its keyboard as one
-  light, so it cannot be split. Not yet tested on a keyboard with more lights.
+  light, so it follows one chip. Not yet tested on a keyboard with more lights.
 
 ## AI agents (MCP)
 

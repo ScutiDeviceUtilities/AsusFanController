@@ -14,6 +14,8 @@ export function useLighting() {
   /** Where the user holds the slider, until the engine has it. */
   const held = ref<number>()
   const light = computed(() => last.value?.lighting)
+  /** A keyboard with one light can't show both chips, so it follows the CPU. */
+  const source = computed(() => light.value?.source === 'auto' && !light.value.splits ? 'cpu' : light.value?.source ?? 'cpu')
 
   async function save(part: Partial<Lighting>) {
     if (!light.value) return
@@ -31,5 +33,5 @@ export function useLighting() {
     get: () => held.value ?? light.value?.brightness ?? 0,
     set: (value) => { held.value = value; send(value) },
   })
-  return { light, brightness, error, save }
+  return { light, source, brightness, error, save }
 }

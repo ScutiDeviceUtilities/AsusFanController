@@ -25,6 +25,8 @@ export interface Lighting {
   gauge: LightRange[]
   /** Why the keyboard did not take the colour. */
   error: string
+  /** The keyboard has lights on both halves. Not known, so false, until the light has been on. */
+  splits: boolean
 }
 
 export interface EngineState {
@@ -120,7 +122,7 @@ export function hostApi({ call, on }: Host): Api {
     setCurve: (points) => call('set_curve', { points }),
     setPoll: (ms) => call('set_poll', { ms }),
     setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
-    setLighting: ({ error: _, ...lighting }) => call('set_lighting', lighting),
+    setLighting: ({ error: _, splits: _splits, ...lighting }) => call('set_lighting', lighting),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),
     getVersion: () => call('version'),

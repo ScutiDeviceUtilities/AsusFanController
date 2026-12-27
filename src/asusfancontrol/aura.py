@@ -48,6 +48,7 @@ class AuraKeyboard:
         self._sdk: Any = None
         self._keyboards: list[tuple[Any, list[tuple[Any, bool]]]] = []
         self._searches = 0
+        self.splits = False  # known once the light has been on
 
     def light_up(self) -> None:
         """Take the lights from Armoury Crate and find the keyboard."""
@@ -72,6 +73,7 @@ class AuraKeyboard:
             self._let_go()
             raise AuraError(self._not_found())
         self._searches = 0
+        self.splits = any(len({on_right for _, on_right in lights}) == 2 for _, lights in self._keyboards)
 
     def paint(self, left: Color, right: Color) -> None:
         for device, lights in self._keyboards:

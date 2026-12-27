@@ -7,6 +7,7 @@ import { ApiError } from '../api/host'
 import { clearData, put } from '../lib/data'
 import { pointAt, tempAt } from './gauge'
 import LightRangePanel from './LightRangePanel.vue'
+import SelectMenu from '../ui/SelectMenu.vue'
 import KeyboardView from '../views/KeyboardView.vue'
 import { addRange, dropRange, leaders, moveStart, rangeName, removeRange } from './light-ranges'
 
@@ -68,6 +69,22 @@ test('a change sends all settings, and a refused one goes back', async () => {
   await flushPromises()
   expect([smooth.element.checked, page.get('.error').text()]).toEqual([true, 'The change was not saved. No.'])
   page.unmount()
+})
+
+test('only a keyboard with separate lights offers both chips', async () => {
+  const setLighting = vi.fn(async () => {}), api = { ...demoApi(0), setLighting }
+  const { engine } = await api.getState()
+  const seen = async (splits: boolean) => {
+    put(api, 'state', { engine: { ...engine!, lighting: { ...engine!.lighting, source: 'auto', splits } } })
+    const page = mount(KeyboardView, { global: { provide: { [apiKey as symbol]: api }, stubs: { RouterLink: true } } })
+    await flushPromises()
+    const menu = page.getComponent(SelectMenu)
+    const shown = [menu.props('value'), menu.props('options').map(({ value }) => value).join()]
+    page.unmount()
+    return shown
+  }
+  expect([await seen(true), await seen(false)]).toEqual([['auto', 'auto,cpu,gpu'], ['cpu', 'cpu,gpu']])
+  expect(setLighting).not.toHaveBeenCalled()
 })
 
 test('both chips lead only while the GPU is on', () => {

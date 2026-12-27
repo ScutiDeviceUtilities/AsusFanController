@@ -11,8 +11,8 @@ import RangeSlider from '../ui/RangeSlider.vue'
 
 const id = useId()
 const { last, loading, usable } = useEngine()
-const { light, brightness, error, save } = useLighting()
-const chips = computed(() => leaders(light.value?.source ?? 'cpu', last.value?.temp ?? null, last.value?.gpuTemp ?? null))
+const { light, source, brightness, error, save } = useLighting()
+const chips = computed(() => leaders(source.value, last.value?.temp ?? null, last.value?.gpuTemp ?? null))
 const isOn = (event: Event) => (event.target as HTMLInputElement).checked
 </script>
 
@@ -35,11 +35,11 @@ const isOn = (event: Event) => (event.target as HTMLInputElement).checked
               <output class="number" :for="`${id}-brightness`">{{ brightness }} %</output>
             </div>
           </div>
-          <p v-if="light.source === 'auto'" class="hint">The left half follows the CPU, the right half the GPU. While the GPU is off, or on a keyboard with one light, the whole keyboard follows the CPU. The GPU temperature needs an NVIDIA GPU.</p>
-          <p v-else-if="light.source === 'gpu'" class="hint">While the GPU is off, it counts as cold. Its temperature needs an NVIDIA GPU.</p>
+          <p v-if="source === 'auto'" class="hint">The left half follows the CPU, the right half the GPU. While the GPU is off, the whole keyboard follows the CPU. The GPU temperature needs an NVIDIA GPU.</p>
+          <p v-else-if="source === 'gpu'" class="hint">While the GPU is off, it counts as cold. Its temperature needs an NVIDIA GPU.</p>
         </section>
         <div class="side">
-          <ColorChoice :light="light" :chips="chips" :disabled="!usable" @save="save" />
+          <ColorChoice :light="light" :source="source" :chips="chips" :disabled="!usable" @save="save" />
           <LightRangePanel v-if="light.own" :ranges="light.ranges" :temp="chips[0].temp" :chip="chips[0].chip" :disabled="!usable" @save="save({ ranges: $event })" />
         </div>
       </div>

@@ -60,7 +60,7 @@ test('every method is sent with exactly the arguments the app knows', () => {
   const { on: _, ...api } = hostApi(host)
   const values: { [name in keyof typeof api]: Parameters<Api[name]> } = {
     getState: [], getHistory: [], getReport: [], setMode: ['custom'], setSpeed: [0, 50], applyPreset: ['a'], savePreset: ['a', [1, 2]], deletePreset: ['a'],
-    setCurve: [[[40, 20], [60, 50]]], setPoll: [2000], setMaxRpm: [6300], setLighting: [{ enabled: true, source: 'cpu', transition: true, brightness: 100, own: false, ranges: [[0, '#0050ff']], gauge: [[50, '#00d060']], error: '' }], getSettings: [], saveSettings: [{ autostart: true }],
+    setCurve: [[[40, 20], [60, 50]]], setPoll: [2000], setMaxRpm: [6300], setLighting: [{ enabled: true, source: 'cpu', transition: true, brightness: 100, own: false, ranges: [[0, '#0050ff']], gauge: [[50, '#00d060']], error: '', splits: false }], getSettings: [], saveSettings: [{ autostart: true }],
     getVersion: [], checkUpdate: [], openRelease: [], getMcp: [], setMcp: [true], setMcpCategory: ['read', true], setMcpTool: ['get_fans', true], copyMcp: ['claude'], newMcpKey: [],
   }
   for (const [name, args] of Object.entries(values)) (api as Record<string, (...args: unknown[]) => Promise<unknown>>)[name]!(...args).catch(() => {})

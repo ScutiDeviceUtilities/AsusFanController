@@ -26,11 +26,11 @@ class FanState(QObject):
         self.changed.emit()
 
     def _completed(self, engine: dict[str, Any]) -> dict[str, Any]:
-        """The engine colours no keyboard, so this program adds the errors of that."""
+        """The engine colours no keyboard, so this program adds what it knows of that."""
         light = Lighting(**engine["lighting"])
         if engine["temp"] is not None:
             self._light.follow(light, engine["temp"], engine["gpuTemp"])
-        return {**engine, "lighting": {**engine["lighting"], "error": self._light.error}}
+        return {**engine, "lighting": {**engine["lighting"], "error": self._light.error, "splits": self._light.splits}}
 
     def view(self) -> dict[str, Any]:
         return {"engine": self.engine}
