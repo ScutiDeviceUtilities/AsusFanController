@@ -9,7 +9,7 @@
 
 [Setup]
 AppName=ASUS Fan Controller
-AppVersion=2.0.0
+AppVersion=2.1.0
 DefaultDirName={autopf}\AsusFanController
 ; A SYSTEM program must not sit where normal users can change files, so there is no choice of folder.
 DisableDirPage=yes
@@ -167,7 +167,7 @@ begin
   else if not RemoveTask('{#OldTask}') then
     Result := 'The startup task of the old version could not be removed.'
   else if not StopEngine then
-    Result := 'The fan engine did not stop, so nothing was changed. Restart Windows, then start Setup again.'
+    Result := 'The fan engine did not stop, so this version was not installed. Restart Windows, then start Setup again.'
   else
   begin
     EngineHeld := True;

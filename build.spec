@@ -4,6 +4,8 @@
 # Build with: pyinstaller build.spec
 import os
 
+from PyInstaller.utils.hooks import collect_submodules, copy_metadata
+
 ICON = "src/asusfancontrol/assets/fan.ico"
 QT = ("pyside6", "shiboken6", "qt6", "pyqtgraph")
 
@@ -15,7 +17,9 @@ if not os.path.isfile("frontend/dist/index.html"):
 window = Analysis(
     ["run.py"],
     pathex=["src"],
-    datas=[("src/asusfancontrol/assets/fan.png", "asusfancontrol/assets"), ("frontend/dist", "frontend/dist")],
+    datas=[("src/asusfancontrol/assets/fan.png", "asusfancontrol/assets"), ("frontend/dist", "frontend/dist")]
+    + copy_metadata("mcp"),
+    hiddenimports=collect_submodules("keyring.backends") + collect_submodules("win32ctypes"),
 )
 engine = Analysis(["src/asusfancontrol/engine/__main__.py"], pathex=["src"], excludes=["PySide6", "shiboken6"])
 

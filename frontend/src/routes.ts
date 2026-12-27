@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { HOME } from './app.config'
 import type { DataName } from './lib/data'
 import FansView from './views/FansView.vue'
+import McpView from './views/McpView.vue'
 import MoreView from './views/MoreView.vue'
 import NotFoundView from './views/NotFoundView.vue'
 import PresetsView from './views/PresetsView.vue'
@@ -19,6 +20,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/fans', component: FansView, meta: { title: 'Fans' } },
   { path: '/presets', component: PresetsView, meta: { title: 'Presets' } },
   { path: '/settings', component: SettingsView, meta: { title: 'Settings', data: ['settings'] } },
+  { path: '/mcp', component: McpView, meta: { title: 'MCP', data: ['mcp'] } },
   { path: '/more', component: MoreView, meta: { title: 'More' } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { title: 'Page not found' } },
 ]

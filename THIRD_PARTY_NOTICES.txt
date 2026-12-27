@@ -8,6 +8,8 @@ The installed app contains these third-party parts, each under its owner's terms
   and its parts under BSD and other licenses). Qt is included as separate
   library files, which you may replace.
 - Vue and Vue Router (MIT License)
+- MCP Python SDK, Starlette, Uvicorn, keyring and their parts (MIT, BSD and
+  Apache 2.0 licenses)
 - Inter typeface (SIL Open Font License 1.1)
 
 

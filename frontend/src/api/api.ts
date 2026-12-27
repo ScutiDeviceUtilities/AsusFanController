@@ -30,7 +30,12 @@ export interface AppState { engine: EngineState | null }
 
 export interface Settings { autostart: boolean }
 
-export interface Events { state: AppState }
+export interface McpTool { name: string; title: string; on: boolean }
+export interface McpCategory { id: string; title: string; hint: string; on: boolean; tools: McpTool[] }
+export interface Mcp { enabled: boolean; running: boolean; error: string; url: string; categories: McpCategory[] }
+export type McpClient = 'claude' | 'codex' | 'json'
+
+export interface Events { state: AppState; mcp: Mcp }
 
 export interface Api {
   getState(): Promise<AppState>
@@ -45,6 +50,13 @@ export interface Api {
   setMaxRpm(rpm: number): Promise<void>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<void>
+  getMcp(): Promise<Mcp>
+  setMcp(on: boolean): Promise<void>
+  setMcpCategory(category: string, on: boolean): Promise<void>
+  setMcpTool(tool: string, on: boolean): Promise<void>
+  /** Puts the text with the key on the clipboard; the page never sees the key. */
+  copyMcp(client: McpClient): Promise<void>
+  newMcpKey(): Promise<void>
   on<N extends keyof Events>(event: N, handler: (data: Events[N]) => void): () => void
 }
 
@@ -61,6 +73,12 @@ export function hostApi({ call, on }: Host): Api {
     setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),
+    getMcp: () => call('mcp'),
+    setMcp: (enabled) => call('set_mcp', { on: enabled }),
+    setMcpCategory: (category, enabled) => call('set_mcp_category', { category, on: enabled }),
+    setMcpTool: (tool, enabled) => call('set_mcp_tool', { tool, on: enabled }),
+    copyMcp: (client) => call('copy_mcp', { client }),
+    newMcpKey: () => call('new_mcp_key'),
     on,
   }
 }

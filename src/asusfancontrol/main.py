@@ -10,6 +10,8 @@ from . import autostart
 
 FROZEN = getattr(sys, "frozen", False)
 DEV_URL = "http://localhost:26512"
+MCP_PORT = 26514
+MCP_KEY = ("ASUS Fan Controller MCP", "key")  # its place in Windows Credential Manager
 
 
 def pages_folder() -> Path:
@@ -23,10 +25,16 @@ def data_folder() -> Path:
 
 
 def run_window() -> int:
+    import keyring
     from PySide6.QtCore import QSettings
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
+    from .agent_tools import INSTRUCTIONS, build_tools
+    from .agents.api import Key, mcp_methods
+    from .agents.runner import AsyncRunner
+    from .agents.server import McpServer
+    from .agents.tools import ToolBox
     from .app_api import build_methods
     from .engine_client import EngineClient
     from .fan_state import FanState
@@ -56,7 +64,13 @@ def run_window() -> int:
     saved = QSettings(str(data_folder() / "window.ini"), QSettings.Format.IniFormat)
     client = EngineClient()
     fans = FanState(client)
-    bridge = Bridge(build_methods(client, fans, autostart))
+    methods = build_methods(client, fans, autostart)
+    box = ToolBox(
+        build_tools(fans, methods), lambda: str(saved.value("mcp", "")), lambda text: saved.setValue("mcp", text)
+    )
+    key = Key(lambda: keyring.get_password(*MCP_KEY), lambda value: keyring.set_password(*MCP_KEY, value))
+    mcp = McpServer("asusfancontroller", INSTRUCTIONS, box, key.read, AsyncRunner(), MCP_PORT)
+    bridge = Bridge(methods | mcp_methods(mcp, box, key))
     window = WebWindow(
         bridge,
         pages_folder(),
@@ -69,10 +83,14 @@ def run_window() -> int:
     feed = Feed(bridge, "state", fans.view, window)
     fans.changed.connect(feed.poke)
     window.visible_changed.connect(feed.set_active)
+    mcp_feed = Feed(bridge, "mcp", bridge.methods["mcp"], window)
+    mcp.changed.connect(mcp_feed.poke)
+    window.visible_changed.connect(mcp_feed.set_active)
     tray = Tray(icon, window, client, fans)
     tray.show()
     serve_instance(window)
     client.start()
+    mcp.follow_switch()
     if not minimized:
         window.show()
     code = app.exec()

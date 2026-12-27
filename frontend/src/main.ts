@@ -20,6 +20,7 @@ api.on('state', (state) => {
   put(api, 'state', state)
   record(state)
 })
+api.on('mcp', (mcp) => put(api, 'mcp', mcp))
 const router = createAppRouter(api)
 
 trackTheme()

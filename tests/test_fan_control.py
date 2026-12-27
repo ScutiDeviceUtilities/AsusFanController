@@ -1,3 +1,4 @@
+import os
 import struct
 
 import pytest
@@ -202,3 +203,43 @@ class TestEnsureDriverLibrary:
         monkeypatch.setattr(fan_control.glob, "glob", lambda pat: [])
         with pytest.raises(FanControlError, match="MyASUS"):
             fan_control.ensure_driver_library()
+
+
+class TestRefreshDriverLibrary:
+    @pytest.fixture
+    def store(self, tmp_path, monkeypatch):
+        """Two versions in the driver store; the newer one comes first in the list."""
+        paths = []
+        for name, age in (("a", 100), ("b", 200)):
+            path = tmp_path / name / "AsusWinIO64.dll"
+            path.parent.mkdir()
+            path.write_bytes(name.encode())
+            os.utime(path, (1_700_000_000 - age, 1_700_000_000 - age))
+            paths.append(str(path))
+        monkeypatch.setattr(fan_control, "assets_dir", lambda: tmp_path / "assets")
+        monkeypatch.setattr(fan_control.glob, "glob", lambda _pattern: paths)
+        return paths
+
+    def test_takes_the_newest_copy_with_and_without_an_older_one(self, store, tmp_path):
+        target = tmp_path / "assets" / "AsusWinIO64.dll"
+        fan_control.refresh_driver_library()
+        assert target.read_bytes() == b"a"
+        target.write_bytes(b"old")
+        fan_control.refresh_driver_library()
+        assert target.read_bytes() == b"a" and [p.name for p in target.parent.iterdir()] == ["AsusWinIO64.dll"]
+
+    def test_a_failed_copy_keeps_the_older_one(self, store, tmp_path, monkeypatch):
+        target = tmp_path / "assets" / "AsusWinIO64.dll"
+        target.parent.mkdir()
+        target.write_bytes(b"old")
+
+        def refuse(*_args):
+            raise PermissionError
+
+        monkeypatch.setattr(fan_control.shutil, "copy2", refuse)
+        with pytest.raises(OSError):
+            fan_control.refresh_driver_library()
+        store.clear()
+        with pytest.raises(OSError):
+            fan_control.refresh_driver_library()
+        assert target.read_bytes() == b"old"

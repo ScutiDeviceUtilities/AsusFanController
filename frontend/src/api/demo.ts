@@ -1,4 +1,4 @@
-import type { Api, AppState, EngineState, Events, Preset, Settings } from './api'
+import type { Api, AppState, EngineState, Events, Mcp, Preset, Settings } from './api'
 import { ApiError } from './host'
 
 export type DemoCase = 'fans' | 'missing' | 'starting' | 'hot'
@@ -6,9 +6,22 @@ export type DemoCase = 'fans' | 'missing' | 'starting' | 'hot'
 const LEVELS = { Silent: 30, Balanced: 50, Performance: 75, Turbo: 100 }
 const MAX_RPM = 6300
 
+const sampleMcp = (): Mcp => ({
+  enabled: false, running: false, error: '', url: 'http://127.0.0.1:26514/mcp',
+  categories: [
+    { id: 'read', title: 'Read', hint: 'See temperature, fans and settings. Changes nothing.', on: true, tools: [{ name: 'get_fans', title: 'Fans now', on: true }, { name: 'get_fan_settings', title: 'Settings', on: true }] },
+    { id: 'control', title: 'Control fans', hint: 'Change mode, speed and preset.', on: false, tools: [{ name: 'set_fan_mode', title: 'Set the mode', on: true }, { name: 'set_fan_speed', title: 'Set a speed', on: false }, { name: 'apply_fan_preset', title: 'Use a preset', on: true }] },
+  ],
+})
+
 /** Sample data for `pnpm dev`. `?demo=missing`, `starting` or `hot` shows the other states. */
 export function demoApi(delay = 150, sample = (new URLSearchParams(location.search).get('demo') ?? 'fans') as DemoCase): Api {
-  const handlers = new Set<(data: AppState) => void>()
+  const handlers = new Set<(data: AppState) => void>(), mcpHandlers = new Set<(data: Mcp) => void>()
+  let mcp = sampleMcp()
+  function showMcp(next: Partial<Mcp>) {
+    mcp = { ...mcp, ...next }
+    mcpHandlers.forEach((handler) => handler(mcp))
+  }
   const builtin = Object.entries(LEVELS).map(([name, pct]): Preset => ({ name, speeds: [pct, pct], builtin: true }))
   let engine: EngineState = {
     ready: true, error: '', mode: 'automatic', preset: null, temp: 58,
@@ -49,10 +62,16 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
     setMaxRpm: async (maxRpm) => { await reach(); show({ maxRpm }) },
     getSettings: async () => { await wait(); return settings },
     saveSettings: async (next) => { await wait(); settings = next },
-    on: (_event, handler) => {
-      const listener = handler as (data: Events['state']) => void
-      handlers.add(listener)
-      return () => { handlers.delete(listener) }
+    getMcp: async () => { await wait(); return mcp },
+    setMcp: async (on) => { await wait(); showMcp({ enabled: on, running: on }) },
+    setMcpCategory: async (id, on) => { await wait(); showMcp({ categories: mcp.categories.map((one) => one.id === id ? { ...one, on } : one) }) },
+    setMcpTool: async (name, on) => { await wait(); showMcp({ categories: mcp.categories.map((one) => ({ ...one, tools: one.tools.map((tool) => tool.name === name ? { ...tool, on } : tool) })) }) },
+    copyMcp: async () => { await wait() },
+    newMcpKey: async () => { await wait() },
+    on: (event, handler) => {
+      const group = (event === 'mcp' ? mcpHandlers : handlers) as Set<(data: Events[typeof event]) => void>
+      group.add(handler)
+      return () => { group.delete(handler) }
     },
   }
 }

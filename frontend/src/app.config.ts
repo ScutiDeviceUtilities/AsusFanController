@@ -8,4 +8,5 @@ export const NAV = [
   { to: '/fans', label: 'Fans', icon: 'fan' },
   { to: '/presets', label: 'Presets', icon: 'sliders' },
   { to: '/settings', label: 'Settings', icon: 'gear' },
+  { to: '/mcp', label: 'MCP', icon: 'blocks' },
 ]

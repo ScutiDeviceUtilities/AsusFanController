@@ -57,6 +57,20 @@ against `AsusFanController-Setup.exe.sha256`:
 (Get-FileHash .\AsusFanController-Setup.exe -Algorithm SHA256).Hash.ToLower()
 ```
 
+## AI agents (MCP)
+
+The MCP page lets AI agents on this computer use the app. It is off at first.
+There is a switch for everything, one per category and one per tool; a tool
+works only when all three are on. After the first switch only the reading tools
+are on. No tool can stop the engine, and the heat guard and the curve limits
+hold for agents too.
+
+Press `Copy for Claude Code` and run the copied command, or `Copy for Codex` and
+add the lines to `config.toml`. The copied text holds a secret key: whoever has
+it can use the tools that are on. `New key` ends the access of every agent. The
+window program must run (the tray is enough). Address:
+`http://127.0.0.1:26514/mcp`.
+
 ## Where things are stored
 
 | What | Where |
@@ -64,6 +78,8 @@ against `AsusFanController-Setup.exe.sha256`:
 | Presets, curve, mode, engine settings and engine log | `%ProgramData%\AsusFanControlUI` (users may only read it) |
 | Theme, browser files and window log | `%LOCALAPPDATA%\AsusFanController` |
 | Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AsusFanController` |
+| MCP switches | `%LOCALAPPDATA%\AsusFanController\window.ini` |
+| MCP key | Windows Credential Manager, `ASUS Fan Controller MCP` |
 | Engine | scheduled task `AsusFanEngine` |
 
 To stop the engine by hand, disable the task and run
@@ -106,6 +122,8 @@ src/asusfancontrol/
   engine_client.py   the window's side of the pipe
   fan_state.py       newest engine state, for the pages and the tray
   app_api.py         methods the pages may call
+  agent_tools.py     what AI agents may do
+  agents/            MCP server, its switches and key (same files as in TapoControl)
   web/               the window that shows the pages, and its bridge
   tray.py, instance.py, autostart.py, main.py
 frontend/            the pages (Vue, TypeScript, Vite)

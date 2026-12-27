@@ -2,6 +2,9 @@
 
 Project note: `Brain/Projects/AsusFanController.md` in the Obsidian vault (`../../Brain/` from this folder).
 
+- `src/asusfancontrol/agents/` is shared by copy with TapoControl (`src/agents/`): change both. `agent_tools.py` holds what is specific to this app.
+- The MCP server runs in the window program only, on `127.0.0.1:26514`, never in the engine. Never add a tool that stops the engine or changes the MCP switches, and never send the key to the page.
+
 ## Agent instructions
 This file is the one instruction file for every coding agent. Codex reads it directly; `CLAUDE.md` only imports it (`@AGENTS.md`) for Claude Code. Edit this file, never `CLAUDE.md`.
 
