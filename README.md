@@ -1,188 +1,116 @@
 # ASUS Fan Controller
 
-A NitroSense-style desktop app for controlling fan speeds on ASUS laptops:
-live temp/RPM gauges, built-in and custom presets, a software fan curve
-("Automatic (Override)"), and a system tray.
+A Windows app that controls the fans of ASUS laptops: live temperature and
+speeds, presets, your own fan curve and a tray icon.
 
-Built on top of [Karmel0x/AsusFanControl](https://github.com/Karmel0x/AsusFanControl) —
-this project adds a UI, elevation flow, presets, and curve logic on top of the
-same driver calls that project's `AsusFanControl.exe` CLI makes. The app calls
-ASUS's `AsusWinIO64.dll` directly (no subprocess per reading) and does not
-bundle or run that CLI. Credits and notices are in
-[`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
+It is two programs:
 
-`AsusWinIO64.dll` is not redistributable, so it is not bundled: the app copies
-it from the local ASUS driver store (installed by MyASUS) at startup — see
+- **`AsusFanEngine.exe`** holds the fan driver. A scheduled task starts it with
+  Windows as SYSTEM, which the driver needs, and again within a minute if it
+  crashed. It applies the curve and the heat guard, also when nobody has the
+  window open.
+- **`AsusFanController.exe`** is the window and the tray icon. It runs with your
+  own rights, never asks for an administrator, and talks to the engine over a
+  local named pipe. Quitting it does not change the fans.
+
+Built on top of [Karmel0x/AsusFanControl](https://github.com/Karmel0x/AsusFanControl):
+it makes the same driver calls as that project's CLI, but does not bundle or run
+it. Credits are in [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
+
+`AsusWinIO64.dll` is not redistributable, so it is not bundled. The engine
+copies it from the local ASUS driver store at every start, see
 [`fan_control.py`](src/asusfancontrol/fan_control.py).
-
-To reach SYSTEM (which the fan driver requires), the app duplicates a SYSTEM
-process token itself rather than shipping PsExec — see
-[`system_launch.py`](src/asusfancontrol/system_launch.py).
 
 ## Requirements
 
-- Windows (uses Task Scheduler, UAC, and the Win32 API — Windows-only by design)
-- MyASUS / ASUS System Control Interface installed (provides `AsusWinIO64.dll`
-  and the fan driver; the ASUS System Analysis service must be running)
-- Python 3.11+ to run from source or build the `.exe`
+- Windows 10 or 11, 64-bit
+- MyASUS / ASUS System Control Interface (provides the driver; the ASUS System
+  Analysis service must be running)
+- To build: Python 3.11+ with uv, Node with pnpm, and Inno Setup
 
 ## Features
 
-- Live CPU temp + per-fan RPM/% gauges, with a rolling history graph
-- **Automatic (Default)** — hands control back to the motherboard's EC
-- **Automatic (Override)** — a draggable temp→speed curve you define, applied
-  with a minimum floor and hysteresis to avoid audible fan-speed hunting
-- Built-in presets (Silent/Balanced/Performance/Turbo) plus your own,
-  saved/deleted from the sidebar
-- Minimizes to the system tray instead of quitting; polling and any active
-  curve keep running in the background
-- Optional "Start with Windows" (see below)
+- **Automatic (Default)**: the motherboard controls the fans
+- **Automatic (Override)**: a curve from temperature to speed, moved by mouse,
+  keyboard or numbers. Never below 20 %, and 100 % from 90 °C
+- **Manual**: one slider per fan. At 90 °C all fans go to 100 % until the CPU is
+  below 80 °C
+- Built-in presets (Silent, Balanced, Performance, Turbo) and your own
+- Temperature and speed of the last 10 minutes while the window is open
+- Start with Windows, in the tray
 
 ## Install
 
-Run `dist\AsusFanController-Setup.exe` (build it first, see below). It installs to
-`Program Files`, needs admin, and can register the startup task. Quit a running
-copy from its tray icon first.
+Run `AsusFanController-Setup.exe`. It needs an administrator and always installs
+to `Program Files\AsusFanController`, because the engine runs as SYSTEM and
+normal users must not be able to change it. Setup asks you to quit version 1
+from its tray icon first, and stops a running engine safely before an update.
+Presets, curve and settings of version 1 are kept.
 
-## Running from source
+Do not start an old `AsusFanControlUI.exe` beside version 2: both would set the
+fans.
+
+The files are not code-signed, so SmartScreen may warn. To check a download
+against `AsusFanController-Setup.exe.sha256`:
+
+```powershell
+(Get-FileHash .\AsusFanController-Setup.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+## Where things are stored
+
+| What | Where |
+|---|---|
+| Presets, curve, mode, engine settings and engine log | `%ProgramData%\AsusFanControlUI` (users may only read it) |
+| Theme, browser files and window log | `%LOCALAPPDATA%\AsusFanController` |
+| Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AsusFanController` |
+| Engine | scheduled task `AsusFanEngine` |
+
+To stop the engine by hand, disable the task and run
+`AsusFanEngine.exe --stop` as administrator. It hands the fans back to the
+motherboard. Never end it in Task Manager: the fans may keep their last speed.
+
+## Development
 
 ```bash
 uv sync
+cd frontend && pnpm install && pnpm build && cd ..
 uv run run.py
 ```
 
-Install uv with `winget install astral-sh.uv`.
+The window works without an engine and then says that it is not running.
 
-The app self-elevates on launch (UAC to reach Administrator, then a token-
-duplication step to reach SYSTEM — required for the fan driver to actually
-respond; see [`elevation.py`](src/asusfancontrol/elevation.py)), so expect a
-UAC prompt.
+For work on the pages, run `pnpm dev` in `frontend/`:
 
-For UI development without hardware access, skip elevation:
+- http://localhost:26512 in a browser shows sample data. `?demo=missing`,
+  `?demo=starting` and `?demo=hot` show the other states.
+- `uv run run.py --dev` shows the same server in the real window.
 
-```bash
-set ASUSFANCONTROL_SKIP_ELEVATION=1
-uv run run.py
-```
+Tests: `uv run pytest`.
 
-Fan reads/writes will fail without SYSTEM privilege in this mode, but the UI
-is fully usable for layout/style work.
+## Build
 
-## Running the tests
+Run `build.bat` (`--skip-tests` skips the tests). It makes the pages, both
+programs in `dist\AsusFanController\`, and `dist\AsusFanController-Setup.exe`.
+[`build.spec`](build.spec) stops when the engine would contain Qt files.
 
-```bash
-uv run pytest
-```
-
-## Building the standalone .exe
-
-Double-click `build.bat`, or run it from a terminal:
-
-```bash
-build.bat
-```
-
-It runs `uv sync` (which creates `.venv` if missing), runs the tests,
-then runs PyInstaller. Pass `--skip-tests` to skip the test run. Quit the app
-from its tray icon first: a running exe can't be overwritten.
-
-`build.bat` is a thin launcher for [`build.ps1`](build.ps1), which pins the
-current step to a status line at the top of the window and streams the build
-logs below it (falling back to plain output where the console lacks ANSI
-support).
-
-To run PyInstaller directly instead:
-
-```bash
-uv run pyinstaller build.spec --noconfirm
-```
-
-Both produce `dist/AsusFanControlUI.exe` — a single-file, windowed, self-elevating
-executable with the app icon embedded.
-
-`build.bat` also makes `dist/AsusFanController-Setup.exe` from
-[`installer.iss`](installer.iss) when Inno Setup is installed
-(`winget install JRSoftware.InnoSetup`).
-
-To publish a release, push a version tag. The Release workflow installs the
-fully pinned dependencies from [`uv.lock`](uv.lock) (without the lint tools),
-runs the tests, builds the exe, and attaches it plus a SHA-256 checksum file to
-a new GitHub Release:
-
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
-
-After changing dependencies in `pyproject.toml`, run `uv lock` and commit
-`uv.lock`. Dependabot opens weekly PRs for dependency and GitHub Actions updates.
-
-To verify a downloaded exe against the release's `AsusFanControlUI.exe.sha256`:
-
-```powershell
-(Get-FileHash .\AsusFanControlUI.exe -Algorithm SHA256).Hash.ToLower()
-# compare with the hash in AsusFanControlUI.exe.sha256
-```
-
-The exe is not code-signed, so Windows SmartScreen may warn on first run.
-
-## Running this at Windows startup
-
-The easiest way: open the app, go to **Settings** in the sidebar, and check
-**Start with Windows**.
-
-This does *not* use a Startup-folder shortcut or a registry Run key — those
-would trigger a fresh UAC prompt every single login, since this app
-self-elevates on launch. Instead it registers a **Task Scheduler** task named
-`_ZAsusFanController`, set to run at logon with the highest privileges, so it
-launches already elevated with no prompt. See
-[`autostart.py`](src/asusfancontrol/autostart.py).
-
-You can also add or remove that task without opening the app at all, using
-[`add_startup_task.bat`](add_startup_task.bat) / [`remove_startup_task.bat`](remove_startup_task.bat)
-(both prompt for elevation, then register/unregister the same
-`_ZAsusFanController` task — `add_startup_task.bat` expects the exe to
-already be built at `dist\AsusFanControlUI.exe`).
-
-Or do it manually, from an elevated PowerShell prompt (this is what the app
-and the .bat files actually run — `schtasks /Create` has no way to set a
-description, so this uses the `ScheduledTasks` module instead):
-
-```powershell
-# register
-# (use the actual logged-on user here, not $env:USERNAME — if this is run
-# from a SYSTEM-elevated context, as the app itself does, $env:USERNAME
-# won't resolve to a valid account and Register-ScheduledTask will fail
-# with "No mapping between account names and security IDs was done")
-$UserName = (Get-CimInstance -ClassName Win32_ComputerSystem).UserName
-$Action = New-ScheduledTaskAction -Execute "C:\path\to\AsusFanControlUI.exe"
-$Trigger = New-ScheduledTaskTrigger -AtLogOn
-$Principal = New-ScheduledTaskPrincipal -UserId $UserName -RunLevel Highest
-Register-ScheduledTask -TaskName "_ZAsusFanController" -Action $Action -Trigger $Trigger `
-  -Principal $Principal -Description "Launches ASUS Fan Controller, already elevated, at logon." -Force
-
-# check it's there
-Get-ScheduledTask -TaskName "_ZAsusFanController"
-
-# remove it
-Unregister-ScheduledTask -TaskName "_ZAsusFanController" -Confirm:$false
-```
+To publish a release, push a version tag; the Release workflow builds and
+attaches the installer. The version is in `pyproject.toml` and `installer.iss`.
 
 ## Project layout
 
 ```
 src/asusfancontrol/
-  assets/          app icon (AsusWinIO64.dll copied here at runtime)
-  ui/              PySide6 widgets (sidebar, gauges, graph, curve editor, tray, splash)
-  fan_control.py   the only module that talks to the fan driver (AsusWinIO64.dll via ctypes)
-  worker.py        background thread that owns all fan I/O, so the UI never blocks
-  app_controller.py  mode/preset/curve state, wired to the UI via Qt signals
-  elevation.py     UAC -> SYSTEM self-elevation, mirroring the original FanController.bat
-  autostart.py     Task Scheduler registration for "Start with Windows"
-  config.py        JSON persistence (%ProgramData%\AsusFanControlUI\config.json;
-                   %APPDATA%\... when ASUSFANCONTROL_SKIP_ELEVATION=1)
-tests/             unit tests for curve math, config persistence, fan-driver call sequences (against a fake library)
-docs/superpowers/specs/  design notes from planning this project
-installer.iss            Inno Setup script for AsusFanController-Setup.exe
-add_startup_task.bat     registers the _ZAsusFanController startup task
-remove_startup_task.bat  removes it
+  engine/            the fan engine: loop, commands, pipe server, heat guard (no Qt)
+  fan_control.py     the only module that talks to the fan driver
+  engine_client.py   the window's side of the pipe
+  fan_state.py       newest engine state, for the pages and the tray
+  app_api.py         methods the pages may call
+  web/               the window that shows the pages, and its bridge
+  tray.py, instance.py, autostart.py, main.py
+frontend/            the pages (Vue, TypeScript, Vite)
+  src/fans/          fan modes, curve editor, presets, history
+  src/views/         one file per page
+  src/ui/, src/charts/, src/shell/   shared parts from ConsoleTemplate
+installer.iss        installer, engine task and folder rights
 ```

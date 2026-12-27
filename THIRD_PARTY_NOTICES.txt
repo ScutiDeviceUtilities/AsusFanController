@@ -1,9 +1,14 @@
 Third-party components used by ASUS Fan Controller
 ==================================================
 
-Nothing third-party is bundled in the built AsusFanControlUI.exe apart from the
-Python and Qt libraries PyInstaller packages (PySide6/Qt under LGPLv3,
-pyqtgraph under MIT, and their dependencies, each under its owner's terms).
+The installed app contains these third-party parts, each under its owner's terms:
+
+- Python (PSF License)
+- PySide6 and Qt, with Qt WebEngine, which contains Chromium (LGPLv3; Chromium
+  and its parts under BSD and other licenses). Qt is included as separate
+  library files, which you may replace.
+- Vue and Vue Router (MIT License)
+- Inter typeface (SIL Open Font License 1.1)
 
 
 AsusFanControl (credit only - not bundled)
@@ -18,4 +23,4 @@ AsusWinIO64.dll (not bundled - used at runtime)
 (c) ASUSTeK COMPUTER INC. Not redistributed with this software. The MyASUS app
 (ASUS System Control Interface) installs it under
 C:\Windows\System32\DriverStore\FileRepository\asussci2.inf_amd64_*\ASUSSystemAnalysis\
-and the app copies it from there at startup.
+and the fan engine copies it from there at every start.

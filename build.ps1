@@ -1,6 +1,6 @@
 #requires -version 5
-# Build AsusFanControlUI.exe, then AsusFanController-Setup.exe if Inno Setup is installed, with a pinned status header (progress %) and
-# scrolling logs below it.
+# Build the pages with pnpm, both programs into dist\AsusFanController\, then dist\AsusFanController-Setup.exe if Inno Setup
+# is installed, with a pinned status header (progress %) and scrolling logs below it.
 # Usage: build.ps1 [-SkipTests]
 param([switch]$SkipTests)
 
@@ -8,12 +8,13 @@ $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 
 $VenvPy = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
-$ExeName = "AsusFanControlUI.exe"
+$ExeName = "ASUS Fan Controller"
+$Dist = Join-Path $PSScriptRoot "dist\AsusFanController"
 $esc = [char]27
 $HeaderRows = 3
 
 # How many steps will actually run, so the percentage is honest.
-$script:StepTotal = 3                                   # install + build + installer
+$script:StepTotal = 4                                   # install + pages + build + installer
 if (-not $SkipTests) { $script:StepTotal++ }
 $script:StepIndex = 0
 
@@ -99,10 +100,24 @@ try {
         if ($LASTEXITCODE -ne 0) { Stop-WithError "uv sync failed (install uv: winget install astral-sh.uv)." }
     }
 
-    # PyInstaller can't overwrite a running exe, and the app runs as SYSTEM so
-    # this script can't close it.
-    if (Get-Process -Name ($ExeName -replace '\.exe$','') -ErrorAction SilentlyContinue) {
-        Stop-WithError "$ExeName is running. Quit it from the tray icon, then run this again."
+    # A copy started from dist locks its files. The installed one does not.
+    if (Get-Process AsusFanController, AsusFanEngine -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dist\*" }) {
+        Stop-WithError "A copy in dist is running. Quit it from the tray icon, then run this again."
+    }
+
+    Invoke-Step "Building the pages (pnpm)" {
+        # The first pnpm that runs: a shim left by an old install can stand before a working one.
+        $pnpm = Get-Command pnpm -All -CommandType Application -ErrorAction SilentlyContinue |
+            Where-Object { $_.Extension -in ".exe", ".cmd" } |
+            Where-Object { try { & $_.Source --version *> $null; $LASTEXITCODE -eq 0 } catch { $false } } | Select-Object -First 1
+        if (-not $pnpm) { Stop-WithError "No working pnpm found; it builds the pages. Install it: winget install pnpm.pnpm" }
+        Push-Location frontend
+        try {
+            & $pnpm.Source install --frozen-lockfile
+            if ($LASTEXITCODE -ne 0) { Stop-WithError "pnpm install failed." }
+            & $pnpm.Source build
+            if ($LASTEXITCODE -ne 0) { Stop-WithError "Building the pages failed." }
+        } finally { Pop-Location }
     }
 
     if (-not $SkipTests) {
@@ -117,12 +132,12 @@ try {
         if ($LASTEXITCODE -ne 0) { Stop-WithError "PyInstaller failed." }
     }
 
+    $iscc = @(
+        (Get-Command iscc -ErrorAction SilentlyContinue).Source,
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
     Invoke-Step "Building the installer" {
-        $iscc = @(
-            (Get-Command iscc -ErrorAction SilentlyContinue).Source,
-            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-        ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
         if ($iscc) {
             & $iscc installer.iss
             if ($LASTEXITCODE -ne 0) { Stop-WithError "Inno Setup failed." }
@@ -134,9 +149,12 @@ try {
     Reset-Screen
     Set-Header 100 "Done"
     Write-Host ""
-    Write-Host "Done: $(Join-Path $PSScriptRoot 'dist\')$ExeName" -ForegroundColor Green
-    $sha = (Get-FileHash (Join-Path $PSScriptRoot "dist\$ExeName") -Algorithm SHA256).Hash.ToLower()
-    Write-Host "SHA256: $sha"
+    Write-Host "Done: $Dist" -ForegroundColor Green
+    if ($iscc) {
+        $setup = Join-Path $PSScriptRoot "dist\AsusFanController-Setup.exe"
+        Write-Host "Installer: $setup"
+        Write-Host "SHA256: $((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower())"
+    }
     Read-Host "Press Enter to close"
 }
 catch {

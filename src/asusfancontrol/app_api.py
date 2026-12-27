@@ -1,0 +1,73 @@
+"""What the pages may ask of the app: the bridge methods of ASUS Fan Controller."""
+
+# No `from __future__ import annotations` here: the bridge checks calls against the type hints at run time.
+import logging
+from collections.abc import Callable
+from functools import partial
+from typing import Any, Literal
+
+from .engine_client import EngineClient
+from .fan_state import FanState
+from .web.bridge import ApiError, Later
+
+log = logging.getLogger(__name__)
+
+
+def build_methods(client: EngineClient, fans: FanState, autostart: Any) -> dict[str, Callable]:
+    """`autostart` is the module of that name or a stand-in. The engine checks the values itself."""
+
+    def ask(method: str, **args: Any) -> Later:
+        return Later(partial(client.call, method, args))
+
+    def set_mode(mode: Literal["automatic", "custom"]) -> Later:
+        return ask("set_mode", mode=mode)
+
+    def set_speed(fan: int, pct: int) -> Later:
+        return ask("set_speed", fan=fan, pct=pct)
+
+    def apply_preset(name: str) -> Later:
+        return ask("apply_preset", name=name)
+
+    def save_preset(name: str, speeds: list[int]) -> Later:
+        return ask("save_preset", name=name, speeds=speeds)
+
+    def delete_preset(name: str) -> Later:
+        return ask("delete_preset", name=name)
+
+    def set_curve(points: list[list[float]]) -> Later:
+        return ask("set_curve", points=points)
+
+    def set_poll(ms: int) -> Later:
+        return ask("set_poll", ms=ms)
+
+    def set_max_rpm(rpm: int) -> Later:
+        return ask("set_max_rpm", rpm=rpm)
+
+    def settings() -> dict:
+        return {"autostart": autostart.is_enabled()}
+
+    start_with_windows = autostart
+
+    def save_settings(autostart: bool) -> None:
+        if autostart == start_with_windows.is_enabled():
+            return
+        try:
+            start_with_windows.set_enabled(autostart)
+        except OSError as error:
+            log.error("Start with Windows failed: %s", error)
+            raise ApiError("failed", "Windows would not save this setting.") from None
+
+    # `stop` is not here on purpose: only the installer ends the engine.
+    return {
+        "state": fans.view,
+        "set_mode": set_mode,
+        "set_speed": set_speed,
+        "apply_preset": apply_preset,
+        "save_preset": save_preset,
+        "delete_preset": delete_preset,
+        "set_curve": set_curve,
+        "set_poll": set_poll,
+        "set_max_rpm": set_max_rpm,
+        "settings": settings,
+        "save_settings": save_settings,
+    }

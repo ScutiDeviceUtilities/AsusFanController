@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { reactive, ref, useId, watch } from 'vue'
+import { useApi } from '../api/api'
+import EngineNotice from '../fans/EngineNotice.vue'
+import { useEngine } from '../fans/useEngine'
+import { change, useData } from '../lib/data'
+import { errorText } from '../lib/format'
+import { focusError } from '../ui/focus-error'
+import RangeSlider from '../ui/RangeSlider.vue'
+import RetryButton from '../ui/RetryButton.vue'
+import SelectMenu from '../ui/SelectMenu.vue'
+import { theme } from '../ui/theme'
+import type { Theme } from '../ui/theme'
+import { press } from '../ui/usePress'
+
+const THEMES = [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]
+const seconds = (ms: number) => `${ms / 1000} s`
+
+const api = useApi()
+const id = useId()
+const { data, error, restart } = useData('settings')
+const { last, usable } = useEngine()
+const page = ref<HTMLFormElement>()
+const button = ref<HTMLButtonElement>()
+const errors = reactive({ maxRpm: '', server: '' })
+const form = reactive({ autostart: false, pollMs: 2000, maxRpm: 6300 })
+const saved = { ...form }
+type Form = typeof form
+/** New data never replaces what the user is changing. */
+function take(next: Partial<Form>) {
+  for (const name of Object.keys(next) as (keyof Form)[]) {
+    if (form[name] === saved[name]) Object.assign(form, { [name]: next[name] })
+    Object.assign(saved, { [name]: next[name] })
+  }
+}
+watch(data, (now) => { if (now) take({ autostart: now.autostart }) }, { immediate: true })
+watch(last, (now) => { if (now) take({ pollMs: now.pollMs, maxRpm: now.maxRpm }) }, { immediate: true })
+
+async function save() {
+  const { autostart, pollMs, maxRpm } = form
+  errors.server = ''
+  errors.maxRpm = maxRpm === saved.maxRpm || (Number.isInteger(maxRpm) && maxRpm >= 1000 && maxRpm <= 20_000) ? '' : 'Enter a whole number from 1,000 to 20,000.'
+  if (errors.maxRpm) return focusError(page.value)
+  const result = await press(button.value!, async () => {
+    if (autostart !== saved.autostart) await change(api, 'settings', () => ({ autostart }), () => api.saveSettings({ autostart }))
+    if (pollMs !== saved.pollMs) { await api.setPoll(pollMs); saved.pollMs = pollMs }
+    if (maxRpm !== saved.maxRpm) { await api.setMaxRpm(maxRpm); saved.maxRpm = maxRpm }
+  }, { lazy: true, loading: 'Saving', done: 'Saved' })
+  if (result && !result.ok) errors.server = errorText(result.error)
+}
+</script>
+
+<template>
+  <div class="page">
+    <h2 class="sr-only">Settings</h2>
+    <EngineNotice />
+    <p v-if="error" class="error" role="alert">{{ data ? 'Refresh failed, showing older settings.' : '' }} {{ error }} <RetryButton :retry="restart" /></p>
+    <form v-if="data || !error" ref="page" class="page-form" :class="{ 'loading-form': !data }" :inert="!data" novalidate @submit.prevent="save">
+      <div class="grid wide">
+        <section class="panel">
+          <h3>App</h3>
+          <label class="switch"><span>Start with Windows<span class="hint">Starts in the tray, without a window. The fan engine always starts with Windows.</span></span><input v-model="form.autostart" type="checkbox" role="switch"></label>
+          <div class="field">
+            <span class="label">Theme</span>
+            <SelectMenu :value="theme" label="Theme" :options="THEMES" @update:value="theme = $event as Theme" />
+            <p class="hint">Changes at once. System follows Windows.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <h3>Fan engine</h3>
+          <div class="field">
+            <label :for="`${id}-poll`">Read the sensors every</label>
+            <div class="poll">
+              <RangeSlider :id="`${id}-poll`" v-model="form.pollMs" :min="500" :max="10000" :step="500" :disabled="!usable" :aria-valuetext="seconds(form.pollMs)" :aria-describedby="`${id}-poll-hint`" />
+              <output class="number" :for="`${id}-poll`">{{ seconds(form.pollMs) }}</output>
+            </div>
+            <p :id="`${id}-poll-hint`" class="hint">A shorter time reacts faster to heat and uses a little more power.</p>
+          </div>
+          <div class="field">
+            <label :for="`${id}-rpm`">Highest fan speed, in RPM</label>
+            <input :id="`${id}-rpm`" v-model.number="form.maxRpm" type="number" min="1000" max="20000" step="100" inputmode="numeric" placeholder="6300" :disabled="!usable" :aria-invalid="!!errors.maxRpm" :aria-describedby="`${id}-rpm-hint ${id}-rpm-error`">
+            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at 100 %. The percent in Automatic (Default) comes from it.</p>
+            <p :id="`${id}-rpm-error`" class="field-error">{{ errors.maxRpm }}</p>
+          </div>
+        </section>
+      </div>
+      <div class="page-foot">
+        <p class="field-error" role="alert">{{ errors.server }}</p>
+        <button ref="button" class="primary" type="submit" :data-widest="'Saving...\nFailed'">Save</button>
+      </div>
+    </form>
+    <p class="sr-only" role="status">{{ data || error ? '' : 'Loading settings…' }}</p>
+  </div>
+</template>
+
+<style scoped>
+.page-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.poll { display: grid; grid-template-columns: minmax(0, 1fr) 6ch; align-items: center; gap: 16px; }
+.poll > output { text-align: end; }
+</style>

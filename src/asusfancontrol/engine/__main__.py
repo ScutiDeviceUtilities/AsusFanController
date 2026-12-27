@@ -79,6 +79,11 @@ def run_engine() -> int:
     except (OSError, RuntimeError):
         log.exception("Could not copy the old settings")
 
+    try:
+        fan_control.refresh_driver_library()
+    except OSError as exc:
+        log.warning("Could not copy the ASUS driver library again, using the older copy if there is one: %s", exc)
+
     fans = _BootFans(_load_library)
     engine = FanEngine(fans, path, server.broadcast)
     try:

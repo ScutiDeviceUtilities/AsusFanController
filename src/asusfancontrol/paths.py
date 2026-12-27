@@ -13,10 +13,9 @@ def assets_dir() -> Path:
 
 
 def config_path() -> Path:
-    # The elevated app runs as SYSTEM, whose home folder is the systemprofile,
-    # not the signed-in user's. ProgramData is the same for every account, so
-    # all launches share one config. Dev mode runs unelevated and can't write
-    # to a ProgramData folder SYSTEM created, so it keeps its own copy.
+    # The engine runs as SYSTEM, whose home folder is the systemprofile, not the
+    # signed-in user's. ProgramData is the same for every account. An engine
+    # started by hand for development can't write there, so it keeps its own copy.
     if os.environ.get("ASUSFANCONTROL_SKIP_ELEVATION") == "1":
         return legacy_config_path()
     base = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))

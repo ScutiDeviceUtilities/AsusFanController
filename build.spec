@@ -1,38 +1,43 @@
-# PyInstaller spec: standalone windowed exe with the app icon bundled as a
-# data file. The EC driver DLL is not bundled (see below).
+# PyInstaller spec: two programs in one folder, dist/AsusFanController, wrapped into an installer by installer.iss.
+#   AsusFanController.exe  the window, with the user's own rights
+#   AsusFanEngine.exe      runs as SYSTEM, so it holds no Qt
 # Build with: pyinstaller build.spec
+import os
 
-block_cipher = None
+ICON = "src/asusfancontrol/assets/fan.ico"
+QT = ("pyside6", "shiboken6", "qt6", "pyqtgraph")
 
-a = Analysis(
+# build.ps1 makes the pages first; without them the window stays empty.
+if not os.path.isfile("frontend/dist/index.html"):
+    raise SystemExit("frontend/dist is missing. Run: pnpm build (in frontend)")
+
+# AsusWinIO64.dll is ASUS-owned and not bundled: the engine copies it from the driver store at every start.
+window = Analysis(
     ["run.py"],
     pathex=["src"],
-    binaries=[],
-    datas=[
-        # AsusWinIO64.dll is not bundled (ASUS-owned); it is copied from the
-        # driver store at startup by fan_control.ensure_driver_library().
-        ("src/asusfancontrol/assets/fan.png", "asusfancontrol/assets"),
-    ],
-    hiddenimports=[],
-    hookspath=[],
-    runtime_hooks=[],
-    excludes=[],
-    noarchive=False,
+    datas=[("src/asusfancontrol/assets/fan.png", "asusfancontrol/assets"), ("frontend/dist", "frontend/dist")],
 )
+engine = Analysis(["src/asusfancontrol/engine/__main__.py"], pathex=["src"], excludes=["PySide6", "shiboken6"])
 
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+found = [
+    name for part in (engine.pure, engine.binaries, engine.datas) for name, *_ in part
+    if any(word in name.lower() for word in QT)
+]
+if found:
+    raise SystemExit(f"The engine must hold no Qt files, but has: {found[:5]}")
 
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
-    [],
-    name="AsusFanControlUI",
-    debug=False,
-    strip=False,
+
+def program(analysis, name):
+    return EXE(PYZ(analysis.pure), analysis.scripts, [], exclude_binaries=True, name=name, upx=False, console=False, icon=ICON)
+
+
+COLLECT(
+    program(window, "AsusFanController"),
+    window.binaries,
+    window.datas,
+    program(engine, "AsusFanEngine"),
+    engine.binaries,
+    engine.datas,
+    name="AsusFanController",
     upx=False,
-    console=False,
-    icon="src/asusfancontrol/assets/fan.ico",
 )

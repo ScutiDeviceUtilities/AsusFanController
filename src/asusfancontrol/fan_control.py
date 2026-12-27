@@ -1,7 +1,7 @@
 """Fan and temperature access through ASUS's AsusWinIO64.dll.
 
 The DLL talks to the embedded controller through ASUS's kernel driver, which
-only answers a SYSTEM-level process (see system_launch.py). The call sequences
+only answers a SYSTEM-level process, the fan engine. The call sequences
 here mirror what the AsusFanControl CLI does, without spawning it: selecting a
 fan, enabling test mode, then writing a PWM duty for it.
 
@@ -16,6 +16,7 @@ from __future__ import annotations
 import atexit
 import ctypes
 import glob
+import os
 import shutil
 import threading
 import time
@@ -66,8 +67,23 @@ def ensure_driver_library() -> None:
             f"{_DRIVER_DLL_NAME} not found in the driver store. Install MyASUS "
             "(the ASUS System Control Interface) so the fan driver is available."
         )
+    _copy_driver_library(matches[0], target)
+
+
+def refresh_driver_library() -> None:
+    """Copy AsusWinIO64.dll again, so an update of the ASUS driver is picked up. Raises OSError; an older copy stays."""
+    matches = driver_store_matches()
+    if not matches:
+        raise FileNotFoundError(f"{_DRIVER_DLL_NAME} is not in the driver store")
+    _copy_driver_library(max(matches, key=os.path.getmtime), driver_library_path())
+
+
+def _copy_driver_library(source: str, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(matches[0], target)
+    # Swapped in whole: a copy cut short would look like a usable library at the next start.
+    part = target.with_name(target.name + ".tmp")
+    shutil.copy2(source, part)
+    os.replace(part, target)
 
 
 class WinIoLibrary(Protocol):
