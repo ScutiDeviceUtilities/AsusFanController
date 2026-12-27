@@ -14,13 +14,13 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.14"
-      # Fully pinned, so the released exe is built from known dependency versions.
-      - run: pip install -r requirements-lock.txt
-      - run: python -m pytest
-      - run: python -m PyInstaller build.spec --noconfirm
+      # uv.lock pins every dependency, so the released exe is built from known versions. Lint tools stay out.
+      - run: uv sync --frozen --no-group lint
+      - run: uv run pytest
+      - run: uv run pyinstaller build.spec --noconfirm
       # sha256sum-compatible, so users can verify a download with `sha256sum -c`
       # or Get-FileHash.
       - name: Checksum

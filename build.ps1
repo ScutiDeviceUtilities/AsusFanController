@@ -1,5 +1,5 @@
 #requires -version 5
-# Build AsusFanControlUI.exe with a pinned status header (progress %) and
+# Build AsusFanControlUI.exe, then AsusFanController-Setup.exe if Inno Setup is installed, with a pinned status header (progress %) and
 # scrolling logs below it.
 # Usage: build.ps1 [-SkipTests]
 param([switch]$SkipTests)
@@ -13,9 +13,8 @@ $esc = [char]27
 $HeaderRows = 3
 
 # How many steps will actually run, so the percentage is honest.
-$script:StepTotal = 2                                   # install + build
+$script:StepTotal = 3                                   # install + build + installer
 if (-not $SkipTests) { $script:StepTotal++ }
-if (-not (Test-Path $VenvPy)) { $script:StepTotal++ }   # create venv
 $script:StepIndex = 0
 
 # Enable ANSI/VT so the scroll-region escapes work. If the console can't
@@ -94,16 +93,10 @@ function Stop-WithError([string]$message) {
 try {
     Initialize-Screen
 
-    if (-not (Test-Path $VenvPy)) {
-        Invoke-Step "Creating virtual environment (.venv)" {
-            & python -m venv .venv
-            if ($LASTEXITCODE -ne 0) { Stop-WithError "Could not create .venv (is Python on PATH?)." }
-        }
-    }
-
-    Invoke-Step "Installing dependencies" {
-        & $VenvPy -m pip install --disable-pip-version-check -r requirements.txt
-        if ($LASTEXITCODE -ne 0) { Stop-WithError "pip install failed." }
+    Invoke-Step "Installing dependencies (uv sync)" {
+        if (Get-Command uv -ErrorAction SilentlyContinue) { & uv sync --frozen }
+        else { & python -m uv sync --frozen }
+        if ($LASTEXITCODE -ne 0) { Stop-WithError "uv sync failed (install uv: winget install astral-sh.uv)." }
     }
 
     # PyInstaller can't overwrite a running exe, and the app runs as SYSTEM so
@@ -122,6 +115,20 @@ try {
     Invoke-Step "Building $ExeName" {
         & $VenvPy -m PyInstaller build.spec --noconfirm
         if ($LASTEXITCODE -ne 0) { Stop-WithError "PyInstaller failed." }
+    }
+
+    Invoke-Step "Building the installer" {
+        $iscc = @(
+            (Get-Command iscc -ErrorAction SilentlyContinue).Source,
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+        if ($iscc) {
+            & $iscc installer.iss
+            if ($LASTEXITCODE -ne 0) { Stop-WithError "Inno Setup failed." }
+        } else {
+            Write-Host "Inno Setup not found, so no installer (winget install JRSoftware.InnoSetup)." -ForegroundColor Yellow
+        }
     }
 
     Reset-Screen

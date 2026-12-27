@@ -38,13 +38,20 @@ process token itself rather than shipping PsExec — see
   curve keep running in the background
 - Optional "Start with Windows" (see below)
 
+## Install
+
+Run `dist\AsusFanController-Setup.exe` (build it first, see below). It installs to
+`Program Files`, needs admin, and can register the startup task. Quit a running
+copy from its tray icon first.
+
 ## Running from source
 
 ```bash
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python run.py
+uv sync
+uv run run.py
 ```
+
+Install uv with `winget install astral-sh.uv`.
 
 The app self-elevates on launch (UAC to reach Administrator, then a token-
 duplication step to reach SYSTEM — required for the fan driver to actually
@@ -55,7 +62,7 @@ For UI development without hardware access, skip elevation:
 
 ```bash
 set ASUSFANCONTROL_SKIP_ELEVATION=1
-.venv\Scripts\python run.py
+uv run run.py
 ```
 
 Fan reads/writes will fail without SYSTEM privilege in this mode, but the UI
@@ -64,7 +71,7 @@ is fully usable for layout/style work.
 ## Running the tests
 
 ```bash
-.venv\Scripts\python -m pytest
+uv run pytest
 ```
 
 ## Building the standalone .exe
@@ -75,7 +82,7 @@ Double-click `build.bat`, or run it from a terminal:
 build.bat
 ```
 
-It creates `.venv` if missing, installs `requirements.txt`, runs the tests,
+It runs `uv sync` (which creates `.venv` if missing), runs the tests,
 then runs PyInstaller. Pass `--skip-tests` to skip the test run. Quit the app
 from its tray icon first: a running exe can't be overwritten.
 
@@ -87,14 +94,18 @@ support).
 To run PyInstaller directly instead:
 
 ```bash
-.venv\Scripts\pyinstaller build.spec --noconfirm
+uv run pyinstaller build.spec --noconfirm
 ```
 
 Both produce `dist/AsusFanControlUI.exe` — a single-file, windowed, self-elevating
 executable with the app icon embedded.
 
+`build.bat` also makes `dist/AsusFanController-Setup.exe` from
+[`installer.iss`](installer.iss) when Inno Setup is installed
+(`winget install JRSoftware.InnoSetup`).
+
 To publish a release, push a version tag. The Release workflow installs the
-fully pinned dependencies from [`requirements-lock.txt`](requirements-lock.txt),
+fully pinned dependencies from [`uv.lock`](uv.lock) (without the lint tools),
 runs the tests, builds the exe, and attaches it plus a SHA-256 checksum file to
 a new GitHub Release:
 
@@ -102,9 +113,8 @@ a new GitHub Release:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-Regenerate `requirements-lock.txt` (instructions are in its header) whenever
-`requirements.txt` changes. Dependabot opens weekly PRs for dependency and
-GitHub Actions updates.
+After changing dependencies in `pyproject.toml`, run `uv lock` and commit
+`uv.lock`. Dependabot opens weekly PRs for dependency and GitHub Actions updates.
 
 To verify a downloaded exe against the release's `AsusFanControlUI.exe.sha256`:
 
@@ -172,6 +182,7 @@ src/asusfancontrol/
                    %APPDATA%\... when ASUSFANCONTROL_SKIP_ELEVATION=1)
 tests/             unit tests for curve math, config persistence, fan-driver call sequences (against a fake library)
 docs/superpowers/specs/  design notes from planning this project
+installer.iss            Inno Setup script for AsusFanController-Setup.exe
 add_startup_task.bat     registers the _ZAsusFanController startup task
 remove_startup_task.bat  removes it
 ```
