@@ -4,7 +4,7 @@ import type { LightRange } from '../api/api'
 import { shownColor } from '../keyboard/light-ranges'
 import { celsius, rpm as inRpm } from '../lib/units'
 import { narrow } from '../ui/narrow'
-import { BAND, dialShape, RING, RPM_RING, rpmMarks } from './dial'
+import { BAND, dialShape, RING, RPM_RING, rpmScale } from './dial'
 import type { Side } from './dial'
 import { colorAt } from './gauge-colors'
 
@@ -16,11 +16,11 @@ const HAND = 106
 const id = useId()
 const share = (value: number) => Math.min(1, Math.max(0, value))
 const shape = computed(() => dialShape(narrow.value))
-const marks = computed(() => rpmMarks(props.maxRpm))
+const scale = computed(() => rpmScale(props.maxRpm))
 const slices = computed(() => Array.from({ length: 100 }, (_, n) => shownColor(colorAt(props.colors, n + .5))))
 const halves = computed(() => props.chips.slice(0, 2).map((chip, index) => {
   const side: Side = index ? -1 : 1
-  return { ...chip, percent: chip.speed, side, clip: `${id}-face-${index}`, heat: chip.temp === null ? null : share(chip.temp / 100), speed: chip.rpm === undefined ? null : share(chip.rpm / props.maxRpm) }
+  return { ...chip, percent: chip.speed, side, clip: `${id}-face-${index}`, heat: chip.temp === null ? null : share(chip.temp / 100), speed: chip.rpm === undefined ? null : scale.value.share(chip.rpm) }
 }))
 type Half = (typeof halves.value)[number]
 const lit = (half: Half, n: number) => half.heat !== null && n < half.heat * 100
@@ -53,7 +53,7 @@ const spoken = ({ name, temp, none, rpm, speed }: DialChip) =>
 
         <path class="track" :d="shape.arc(half.side, 0, 1, RPM_RING)" />
         <path v-if="half.speed" class="flow" :d="shape.arc(half.side, 0, 1, RPM_RING)" pathLength="100" :stroke-dasharray="`${half.speed * 100} 200`" />
-        <text v-for="mark in marks" :key="`r${mark}`" class="inner" :style="{ opacity: near(mark / maxRpm, half.speed) }" v-bind="shape.number(half.side, mark / maxRpm, RPM_RING - 16, 9)">{{ mark / 1000 }}</text>
+        <text v-for="mark in scale.marks" :key="`r${mark}`" class="inner" :style="{ opacity: near(scale.share(mark), half.speed) }" v-bind="shape.number(half.side, scale.share(mark), RPM_RING - 16, 9)">{{ mark / 1000 }}</text>
 
         <path v-if="half.speed !== null" class="hand" :d="`M-3.2 ${HAND}L-1.8 ${RPM_RING - 6}A1.8 1.8 0 0 0 1.8 ${RPM_RING - 6}L3.2 ${HAND}Z`" :fill="`url(#${id}-speed)`" :style="shape.hand(half.side, half.speed)" />
         <path v-if="half.heat !== null" class="hand" :d="`M-3.6 ${HAND}L-1.8 ${RING + 9}A1.8 1.8 0 0 0 1.8 ${RING + 9}L3.6 ${HAND}Z`" :fill="`url(#${id}-heat)`" :style="shape.hand(half.side, half.heat)" />

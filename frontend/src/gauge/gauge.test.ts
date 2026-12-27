@@ -4,7 +4,7 @@ import { apiKey } from '../api/api'
 import type { LightRange } from '../api/api'
 import { demoApi } from '../api/demo'
 import { clearData, put } from '../lib/data'
-import { dialShape, rpmMarks } from './dial'
+import { dialShape, rpmScale } from './dial'
 import { addColor, colorAt, colorName, DEFAULT_GAUGE, dropColor, moveColor, removeColor } from './gauge-colors'
 import GaugeColorsPanel from './GaugeColorsPanel.vue'
 import SpeedDial from './SpeedDial.vue'
@@ -34,7 +34,13 @@ test('the halves meet at the bottom and the top, CPU left', () => {
   expect([at(1, 0, 100).y > at(1, 1, 100).y, at(1, .5, 100).x < at(-1, .5, 100).x]).toEqual([true, true])
   const lying = dialShape(true)
   expect([lying.at(1, .5, 100).y < lying.at(-1, .5, 100).y, lying.at(-1, 0, 100).x < lying.at(-1, 1, 100).x]).toEqual([true, true])
-  expect([rpmMarks(6000).at(-1), rpmMarks(1000).length, rpmMarks(20000).length]).toEqual([6000, 5, 5])
+})
+
+test('the RPM scale leaves out speeds that fans hardly have', () => {
+  const { marks, share } = rpmScale(6300)
+  expect(marks).toEqual([3000, 3500, 4000, 4500, 5000, 5500, 6000])
+  expect([0, 3000, 4650, 6300, 7000].map(share)).toEqual([0, 0, .5, 1, 1])
+  expect([rpmScale(1000).marks[0], rpmScale(20000).marks.length]).toEqual([0, 6])
 })
 
 test('the dial speaks its values, also without a GPU', () => {

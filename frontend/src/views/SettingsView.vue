@@ -83,7 +83,7 @@ async function save() {
           <div class="field">
             <label :for="`${id}-rpm`">Highest fan speed, in RPM</label>
             <input :id="`${id}-rpm`" v-model.number="form.maxRpm" type="number" min="1000" max="20000" step="100" inputmode="numeric" placeholder="6300" :disabled="!usable" :aria-invalid="!!errors.maxRpm" :aria-describedby="`${id}-rpm-hint ${id}-rpm-error`">
-            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at 100 %. It is the end of the scale on the dial, and the percent in Automatic (Default) comes from it.</p>
+            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at 100 %. The percent in Automatic (Default) comes from it. The scale on the dial ends here and starts at about half of it.</p>
             <p :id="`${id}-rpm-error`" class="field-error">{{ errors.maxRpm }}</p>
           </div>
         </section>
