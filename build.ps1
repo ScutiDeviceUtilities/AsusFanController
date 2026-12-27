@@ -1,6 +1,6 @@
 #requires -version 5
-# Build the pages with pnpm, both programs into dist\AsusFanController\, then dist\AsusFanController-Setup.exe if Inno Setup
-# is installed, with a pinned status header (progress %) and scrolling logs below it.
+# Build the pages with pnpm, both programs into dist\AsusFanController\, dist\AsusFanController-Portable.zip, then
+# dist\AsusFanController-Setup.exe if Inno Setup is installed, with a pinned status header (progress %) and scrolling logs below it.
 # Usage: build.ps1 [-SkipTests]
 param([switch]$SkipTests)
 
@@ -14,7 +14,7 @@ $esc = [char]27
 $HeaderRows = 3
 
 # How many steps will actually run, so the percentage is honest.
-$script:StepTotal = 4                                   # install + pages + build + installer
+$script:StepTotal = 5                                   # install + pages + build + ZIP + installer
 if (-not $SkipTests) { $script:StepTotal++ }
 $script:StepIndex = 0
 
@@ -130,6 +130,11 @@ try {
     Invoke-Step "Building $ExeName" {
         & $VenvPy -m PyInstaller build.spec --noconfirm
         if ($LASTEXITCODE -ne 0) { Stop-WithError "PyInstaller failed." }
+    }
+
+    Invoke-Step "Building the portable ZIP" {
+        & $VenvPy portable/make_zip.py
+        if ($LASTEXITCODE -ne 0) { Stop-WithError "Making the ZIP failed." }
     }
 
     $iscc = @(

@@ -50,6 +50,15 @@ Presets, curve and settings of the old app are kept.
 Do not start an old `AsusFanControlUI.exe` beside this one: both would set the
 fans.
 
+### Portable version
+
+Unpack `AsusFanController-Portable.zip` and run `Start.bat`. It asks for an
+administrator to start the fan engine, then opens the window. Nothing starts
+again after a restart of Windows. Run `Stop fan engine.bat` before you move or
+delete the folder. Settings stay in the same places as below, not in the folder.
+Use the installer when you can: its engine sits where normal users and their
+programs cannot change it.
+
 The files are not code-signed, so SmartScreen may warn. To check a download
 against `AsusFanController-Setup.exe.sha256`:
 
@@ -107,11 +116,12 @@ Tests: `uv run pytest`.
 ## Build
 
 Run `build.bat` (`--skip-tests` skips the tests). It makes the pages, both
-programs in `dist\AsusFanController\`, and `dist\AsusFanController-Setup.exe`.
+programs in `dist\AsusFanController\`, `dist\AsusFanController-Portable.zip` and
+`dist\AsusFanController-Setup.exe`.
 [`build.spec`](build.spec) stops when the engine would contain Qt files.
 
 To publish a release, push a version tag; the Release workflow builds and
-attaches the installer. The version is in `pyproject.toml` and `installer.iss`.
+attaches the installer and the portable ZIP. The version is in `pyproject.toml` and `installer.iss`.
 
 ## Project layout
 
@@ -131,4 +141,5 @@ frontend/            the pages (Vue, TypeScript, Vite)
   src/views/         one file per page
   src/ui/, src/charts/, src/shell/   shared parts from ConsoleTemplate
 installer.iss        installer, engine task and folder rights
+portable/            start and stop files of the portable ZIP, and the script that makes it
 ```
