@@ -98,7 +98,8 @@ service (ASUS's Aura SDK), so Armoury Crate must be installed and running.
   does not offer the keyboard; the Keyboard page then says so.
 - **CPU left, GPU right** colours each half by its own chip. While the GPU is off,
   or on a keyboard with one light, the whole keyboard follows the CPU.
-- Not yet tested on an ASUS laptop.
+- Tested on a TUF Gaming A16 (FA607NUG): Armoury Crate offers its keyboard as one
+  light, so it cannot be split. Not yet tested on a keyboard with more lights.
 
 ## AI agents (MCP)
 

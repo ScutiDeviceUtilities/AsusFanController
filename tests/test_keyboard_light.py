@@ -192,6 +192,15 @@ def test_only_keyboards_are_coloured_red_in_the_lowest_byte():
     assert sdk.log == ["taken", (0x81001, [0x030201] * 2), "released"]
 
 
+def test_a_laptop_keyboard_that_windows_dynamic_lighting_drives():
+    sdk = Sdk()  # as on a TUF Gaming A16 (FA607NUG): one light
+    sdk._devices = [Device(0xF7EFF, sdk.log, 1, 1)]
+    keyboard = AuraKeyboard(lambda: sdk)
+    keyboard.light_up()
+    keyboard.paint((1, 2, 3), (4, 5, 6))
+    assert sdk.log == ["taken", (0xF7EFF, [0x030201])]
+
+
 @pytest.mark.parametrize(("count", "width", "shown"), [
     (4, 4, "LLRR"), (4, 0, "LLRR"), (4, 1, "LLRR"), (1, 1, "L"), (6, 3, "LLRLLR"), (8, 4, "LLRRLLRR"),
 ])

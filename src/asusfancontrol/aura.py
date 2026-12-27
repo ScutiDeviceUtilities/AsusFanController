@@ -17,6 +17,9 @@ log = logging.getLogger(__name__)
 ALL_DEVICES = 0
 # Type numbers of the SDK: 0x80000 and up are USB keyboards, 0x81000 and up those of laptops.
 KEYBOARD, KIND = 0x80000, 0xFFFF0000
+# A keyboard that Windows Dynamic Lighting drives. The SDK calls it "WindowsLighting_LED", with one light for all zones.
+# shortcut: the SDK may give other Dynamic Lighting devices this number too; tell them apart when one turns up.
+WINDOWS_KEYBOARD = 0xF7EFF
 # Looking for a keyboard takes the lights from every Aura device for a moment, so it is not tried for ever.
 MAX_SEARCHES = 3
 
@@ -59,7 +62,7 @@ class AuraKeyboard:
         self._sdk.SwitchMode()
         for device in self._sdk.Enumerate(ALL_DEVICES):
             log.info("Aura device: %s, type 0x%X", device.Name, device.Type)
-            if device.Type & KIND == KEYBOARD:
+            if device.Type & KIND == KEYBOARD or device.Type == WINDOWS_KEYBOARD:
                 count, width = device.Lights.Count, device.Width
                 log.info("Aura keyboard: %s lights in rows of %s", count, width)
                 lights = [(device.Lights(at), _on_right(at, count, width)) for at in range(count)]
