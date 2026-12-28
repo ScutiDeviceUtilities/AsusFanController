@@ -87,7 +87,8 @@ text { fill: var(--text); text-anchor: middle; font-weight: 600; font-variant-nu
 .inner { fill: var(--accent); font-size: 12px; transition: opacity .8s; }
 .track, .flow { fill: none; stroke: var(--line); stroke-width: 3; }
 .flow { stroke: var(--accent); transition: stroke-dasharray .8s cubic-bezier(.3, .9, .3, 1); }
-.hand { transition: transform .8s cubic-bezier(.3, .9, .3, 1); }
+/* Keeps its layer: Chromium otherwise adds and drops one on each reading, and the text after the dial flickers. */
+.hand { transition: transform .8s cubic-bezier(.3, .9, .3, 1); will-change: transform; }
 .heat stop { stop-color: var(--text); }
 .speed stop { stop-color: var(--accent); }
 .name { fill: var(--muted); font-size: 13px; letter-spacing: .08em; }
