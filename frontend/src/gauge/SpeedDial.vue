@@ -10,13 +10,13 @@ import { colorAt } from './gauge-colors'
 
 /** `none` stands in for a temperature that is not known. */
 export interface DialChip { name: string; temp: number | null; none: string; rpm?: number; speed?: string }
-const props = defineProps<{ chips: DialChip[]; colors: LightRange[]; maxRpm: number; loading?: boolean }>()
+const props = defineProps<{ chips: DialChip[]; colors: LightRange[]; minRpm: number; maxRpm: number; loading?: boolean }>()
 
 const HAND = 106
 const id = useId()
 const share = (value: number) => Math.min(1, Math.max(0, value))
 const shape = computed(() => dialShape(narrow.value))
-const scale = computed(() => rpmScale(props.maxRpm))
+const scale = computed(() => rpmScale(props.minRpm, props.maxRpm))
 const slices = computed(() => Array.from({ length: 100 }, (_, n) => shownColor(colorAt(props.colors, n + .5))))
 const halves = computed(() => props.chips.slice(0, 2).map((chip, index) => {
   const side: Side = index ? -1 : 1

@@ -85,6 +85,15 @@ Settings, `Check for updates` asks GitHub for the newest version and can open
 its download page. The app does this only when you press the button. Installed:
 run the new Setup and choose Update; it can also repair, move or uninstall. Portable: run `Stop fan engine.bat`, then replace the folder.
 
+## Fan speed range
+
+The RPM scale on the dial starts and ends at the two speeds under Settings,
+`Fan speed range`. `Detect` measures them: the laptop's own speed for up to 2
+minutes, then full speed for up to 30 seconds. Start it while the laptop is cool
+and idle, because its own speed rises with the heat. Your mode comes back at the
+end. `Stop`, or any change of mode or speed, ends it early. The range does not
+limit the fans; the percent in Automatic (Default) comes from the highest speed.
+
 ## Keyboard light and Armoury Crate
 
 The keyboard light is off at first. It goes through Armoury Crate's own lighting

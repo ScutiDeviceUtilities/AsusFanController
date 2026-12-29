@@ -34,11 +34,12 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
     ready: true, error: '', mode: 'automatic', preset: null, temp: 58, gpuTemp: 52, hasGpuSensor: true,
     fans: [{ rpm: 2520, pct: 40, estimated: true }, { rpm: 2650, pct: 42, estimated: true }],
     heatGuard: false, curve: [[40, 20], [60, 50], [80, 100]], presets: [...builtin, { name: 'Late evening', speeds: [35, 25], builtin: false }],
-    pollMs: 2000, maxRpm: MAX_RPM,
+    pollMs: 2000, minRpm: 3000, maxRpm: MAX_RPM, detecting: null,
     lighting: { enabled: true, source: 'cpu', transition: true, brightness: 80, own: false, gauge: DEFAULT_GAUGE, ranges: [[0, '#0050ff'], [50, '#00ff40'], [65, '#ffd000'], [75, '#ff5000'], [85, '#ff0000']], error: '', splits: false },
   }
   if (sample === 'starting') engine = { ...engine, ready: false, error: 'Fan control unavailable (fan count -1)', temp: null, gpuTemp: null, fans: [], presets: [] }
   if (sample === 'hot') engine = { ...engine, mode: 'manual', temp: 92, gpuTemp: 84, heatGuard: true, fans: engine.fans.map(() => ({ rpm: MAX_RPM, pct: 100, estimated: false })) }
+  let detection: ReturnType<typeof setTimeout> | undefined
   let settings: Settings = { autostart: true }
 
   const state = (): AppState => ({ engine: sample === 'missing' ? null : engine })
@@ -70,7 +71,18 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
     setCurve: async (curve) => { await reach(); show({ curve }) },
     setPoll: async (pollMs) => { await reach(); show({ pollMs }) },
     setLighting: async (lighting) => { await reach(); show({ lighting }) },
-    setMaxRpm: async (maxRpm) => { await reach(); show({ maxRpm }) },
+    setRpmRange: async (minRpm, maxRpm) => { await reach(); show({ minRpm, maxRpm }) },
+    detectRpm: async (on) => {
+      await reach()
+      clearTimeout(detection)
+      const speedOf = (pct: number, estimated: boolean) => engine.fans.map((fan) => ({ ...fan, rpm: Math.round(pct * MAX_RPM / 100), pct, estimated }))
+      if (!on) return show({ detecting: null, fans: speedOf(40, true) })
+      show({ detecting: 'lowest', fans: speedOf(40, true) })
+      detection = setTimeout(() => {
+        show({ detecting: 'highest', fans: speedOf(100, false) })
+        detection = setTimeout(() => show({ detecting: null, fans: speedOf(40, true), minRpm: 2500, maxRpm: 6400 }), 4000)
+      }, 4000)
+    },
     getSettings: async () => { await wait(); return settings },
     saveSettings: async (next) => { await wait(); settings = next },
     getVersion: async () => { await wait(); return '0.1.1' },

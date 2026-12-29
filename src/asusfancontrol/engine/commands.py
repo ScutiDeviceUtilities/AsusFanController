@@ -7,7 +7,7 @@ import logging
 from concurrent.futures import CancelledError, Future
 from typing import Any, Callable, Protocol
 
-from ..config import MAX_POLL_INTERVAL_MS, MIN_POLL_INTERVAL_MS
+from ..config import MAX_POLL_INTERVAL_MS, MAX_RPM, MIN_HIGHEST_RPM, MIN_POLL_INTERVAL_MS, MIN_RPM_SPAN
 from ..lighting import CHECKS
 from ..presets import builtin_presets
 from .wire import encode_line
@@ -126,8 +126,15 @@ def _poll(args: Args, _state: State) -> None:
     _whole(args["ms"], MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS, "The poll interval")
 
 
-def _max_rpm(args: Args, _state: State) -> None:
-    _whole(args["rpm"], 1000, 20000, "The highest RPM")
+def _rpm_range(args: Args, _state: State) -> None:
+    highest = _whole(args["highest"], MIN_HIGHEST_RPM, MAX_RPM, "The highest RPM")
+    _whole(args["lowest"], 0, highest - MIN_RPM_SPAN, "The lowest RPM")
+
+
+def _detect_rpm(args: Args, state: State) -> None:
+    if not isinstance(args["on"], bool):
+        raise _bad("on must be true or false.")
+    _fan_count(state)
 
 
 def _lighting(args: Args, _state: State) -> None:
@@ -148,7 +155,8 @@ COMMANDS: dict[str, tuple[set[str], Callable[[Args, State], None]]] = {
     "save_preset": ({"name", "speeds"}, _save_preset),
     "set_curve": ({"points"}, _curve),
     "set_poll": ({"ms"}, _poll),
-    "set_max_rpm": ({"rpm"}, _max_rpm),
+    "set_rpm_range": ({"lowest", "highest"}, _rpm_range),
+    "detect_rpm": ({"on"}, _detect_rpm),
     "set_lighting": (set(CHECKS), _lighting),
 }
 

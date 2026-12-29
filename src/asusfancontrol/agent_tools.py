@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from .agents.tools import Category, Tool, Waiting
+from .config import MIN_RPM_SPAN
 from .fan_state import FanState
 from .web.bridge import ApiError, Later
 
@@ -53,7 +54,8 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         now = engine()
         return {
             "presets": [{"name": p["name"], "speeds": p["speeds"], "built_in": p["builtin"]} for p in now["presets"]],
-            "curve_temp_c_and_percent": now["curve"], "poll_ms": now["pollMs"], "max_rpm": now["maxRpm"],
+            "curve_temp_c_and_percent": now["curve"], "poll_ms": now["pollMs"],
+            "min_rpm": now["minRpm"], "max_rpm": now["maxRpm"],
         }
 
     def set_fan_mode(mode: Literal["automatic", "custom"]) -> Waiting:
@@ -78,13 +80,14 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         return answered(methods["set_poll"](ms), get_fan_settings)
 
     def set_max_rpm(rpm: int) -> Waiting:
-        return answered(methods["set_max_rpm"](rpm), get_fan_settings)
+        lowest = max(0, min(engine()["minRpm"], rpm - MIN_RPM_SPAN))
+        return answered(methods["set_rpm_range"](lowest, rpm), get_fan_settings)
 
     return [
         Category("read", "Read", "See temperature, fans and settings. Changes nothing.", [
             Tool("get_fans", "Fans now", "Mode, CPU and GPU temperature, and speed of every fan. No GPU "
                  "temperature: the GPU is off or not from NVIDIA.", get_fans, True),
-            Tool("get_fan_settings", "Settings", "Presets, temperature curve, poll interval and highest RPM.",
+            Tool("get_fan_settings", "Settings", "Presets, temperature curve, poll interval, lowest and highest RPM.",
                  get_fan_settings, True),
         ], on=True),
         Category("control", "Control fans", "Change mode, speed and preset.", [
@@ -107,7 +110,7 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
                  set_fan_curve),
             Tool("set_poll_interval", "Set the poll interval", "How often the engine reads the temperature, 500 to "
                  "10000 ms.", set_poll_interval),
-            Tool("set_max_rpm", "Set the highest RPM", "Used only to estimate percent from RPM, 1000 to 20000.",
+            Tool("set_max_rpm", "Set the highest RPM", "End of the dial, also used to estimate percent. 1000 to 20000.",
                  set_max_rpm),
         ]),
     ]

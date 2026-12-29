@@ -20,6 +20,7 @@ from ..fan_control import FanControlError
 from ..lighting import Lighting
 from .heat_guard import HeatGuard
 from .jobs import JobQueue
+from .range_test import Phase, RangeTest
 from .settings import EngineSettings
 
 log = logging.getLogger(__name__)
@@ -33,6 +34,8 @@ SLEEP_GAP_S = 10.0
 HAND_BACK_TRIES = 3
 # The driver returns an unsigned number, so its errors look like huge temperatures.
 MAX_PLAUSIBLE_TEMP_C = 150
+TEST_POLL_MS = 1000
+TEST_FAILED = "The fan speeds could not be detected, so the range was not changed."
 
 
 class Fans(Protocol):
@@ -82,6 +85,7 @@ class FanEngine:
         self._pending: dict[int, int] = {}  # newest % per fan, not sent yet
         self._sent: dict[int, int] = {}
         self._auto_due = True  # set_auto still has to succeed
+        self._test: RangeTest | None = None
         self._curve = self._settings.new_curve()
         self._guard = HeatGuard()
         self._failed_polls = 0
@@ -105,7 +109,8 @@ class FanEngine:
             "delete_preset": self._delete_preset,
             "set_curve": self._set_curve,
             "set_poll": self._set_poll,
-            "set_max_rpm": self._set_max_rpm,
+            "set_rpm_range": self._set_rpm_range,
+            "detect_rpm": self._detect_rpm,
             "set_lighting": self._set_lighting,
         }
 
@@ -150,7 +155,8 @@ class FanEngine:
             changed = True
             if self._ready or self._connect():
                 self._poll()
-                wait_s = self._settings.config.poll_interval_ms / 1000
+                interval_ms = self._settings.config.poll_interval_ms
+                wait_s = (min(interval_ms, TEST_POLL_MS) if self._test else interval_ms) / 1000
             else:
                 wait_s = DRIVER_RETRY_S
             self._next_poll = self._clock() + wait_s
@@ -213,10 +219,15 @@ class FanEngine:
     def _poll(self) -> None:
         if self._clock() - self._next_poll > SLEEP_GAP_S:
             log.info("Late poll (sleep?): sending the speeds again")
+            if self._test:
+                self._end_test(TEST_FAILED)
             self._resend()
         read = self._try("polling", self._read)
         if read and self._temp is not None:
-            self._control(self._temp)
+            if self._test:
+                self._measure(self._test, self._rpms)
+            if not self._test:
+                self._control(self._temp)
             if self._clock() >= self._next_repeat:
                 self._repeat()
         elif not read:
@@ -226,6 +237,11 @@ class FanEngine:
             self._error = ""
             return
         self._failed_polls += 1
+        if self._test and self._failed_polls >= MAX_FAILED_POLLS:
+            self._end_test(TEST_FAILED)
+            if self._mode == Mode.AUTOMATIC:
+                self._failed_polls = 0
+                self._send()
         if self._mode != Mode.AUTOMATIC and self._failed_polls >= MAX_FAILED_POLLS:
             self._failed_polls = 0
             log.warning("Fan driver keeps failing; falling back to Automatic")
@@ -261,6 +277,33 @@ class FanEngine:
             if self._guard.update(temp) != was_active:
                 log.warning("Heat guard %s at %d C", "off" if was_active else "on", temp)
                 self._resend()
+
+    def _measure(self, test: RangeTest, rpms: list[int]) -> None:
+        now = self._clock()
+        if not test.add(rpms, now):
+            return
+        if test.phase == Phase.LOWEST:
+            test.speed_up(now)
+            for fan in range(len(rpms)):
+                self._want(fan, 100)
+            return
+        found = test.result()
+        self._end_test("" if found else TEST_FAILED)
+        if found:
+            log.info("Detected fan speeds: %d to %d RPM", *found)
+            self._set_rpm_range(*found)
+
+    def _end_test(self, notice: str = "") -> None:
+        """Give the fans what they had before the test."""
+        if self._test is None:
+            return
+        self._targets = dict(self._test.targets)
+        self._pending = dict(self._targets)
+        self._auto_due = True  # a fan without a speed of its own goes back to the EC
+        self._curve = self._settings.new_curve()
+        self._test = None
+        self._next_poll = min(self._next_poll, self._clock())
+        self._notice = notice
 
     def _resend(self) -> None:
         if self._mode == Mode.CUSTOM:
@@ -320,6 +363,7 @@ class FanEngine:
         self._save()
 
     def _set_mode(self, mode: str) -> None:
+        self._end_test()
         if mode == Mode.CUSTOM:
             self._curve = self._settings.new_curve()
             self._switch(Mode.CUSTOM)
@@ -332,6 +376,7 @@ class FanEngine:
             raise ValueError("unknown mode")
 
     def _set_speed(self, fan: int, pct: int) -> None:
+        self._end_test()
         self._want(fan, pct)
         # A slider drag comes here on every tick; only the first one changes the mode.
         if self._mode != Mode.MANUAL or self._preset is not None:
@@ -342,6 +387,7 @@ class FanEngine:
         speeds = {fan: pct for fan, pct in preset.speeds.items() if 0 <= fan < len(self._rpms)}
         if not speeds:
             raise ValueError("the preset has no speed for these fans")
+        self._end_test()
         for fan, pct in speeds.items():
             self._want(fan, pct)
         self._switch(Mode.MANUAL, name)
@@ -369,9 +415,23 @@ class FanEngine:
         self._next_poll = min(self._next_poll, self._clock() + ms / 1000)
         self._save()
 
-    def _set_max_rpm(self, rpm: int) -> None:
-        self._settings.config.max_fan_rpm = rpm
+    def _set_rpm_range(self, lowest: int, highest: int) -> None:
+        self._settings.config.min_fan_rpm = lowest
+        self._settings.config.max_fan_rpm = highest
         self._save()
+
+    def _detect_rpm(self, on: bool) -> None:
+        if not on:
+            return self._end_test()
+        if self._test:
+            return
+        self._test = RangeTest(dict(self._targets), self._clock())
+        self._guard.reset()  # the EC, then full speed, cools the CPU during the test
+        self._targets.clear()
+        self._pending.clear()
+        self._auto_due = True
+        self._notice = ""
+        self._next_poll = self._clock()
 
     def _set_lighting(self, **values: Any) -> None:
         self._settings.config.lighting = Lighting(**values)  # the window colours the keyboard
@@ -408,7 +468,9 @@ class FanEngine:
                 for p in self._settings.presets(len(self._rpms))
             ],
             "pollMs": self._settings.config.poll_interval_ms,
+            "minRpm": self._settings.config.min_fan_rpm,
             "maxRpm": self._settings.config.max_fan_rpm,
+            "detecting": self._test.phase.value if self._test else None,
             "lighting": asdict(self._settings.config.lighting),
         }
 

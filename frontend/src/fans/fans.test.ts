@@ -120,6 +120,25 @@ test('on a phone the fan control opens on the mode in use every time', async () 
   page.unmount()
 })
 
+test('a detected range replaces an unsaved one', async () => {
+  const engine = await sample(), detectRpm = vi.fn(async () => {}), api = { ...demoApi(0), detectRpm }
+  put(api, 'state', { engine })
+  put(api, 'settings', { autostart: true })
+  const page = mount(SettingsView, { global: { provide: { [apiKey as symbol]: api } } })
+  await flushPromises()
+  const lowest = page.get<HTMLInputElement>('input[placeholder="3000"]'), highest = page.get<HTMLInputElement>('input[placeholder="6300"]')
+  await lowest.setValue(5000)
+  await page.findAll('button').find((one) => one.text() === 'Detect')!.trigger('click')
+  expect(detectRpm).toHaveBeenCalledWith(true)
+  put(api, 'state', { engine: { ...engine, detecting: 'highest' } })
+  await flushPromises()
+  expect([lowest.element.disabled, page.text().includes('Step 2 of 2'), page.findAll('button').some((one) => one.text() === 'Stop')]).toEqual([true, true, true])
+  put(api, 'state', { engine: { ...engine, detecting: null, minRpm: 2600, maxRpm: 6700 } })
+  await flushPromises()
+  expect([lowest.element.value, highest.element.value]).toEqual(['2600', '6700'])
+  page.unmount()
+})
+
 test('new engine data does not replace what the user is typing in Settings', async () => {
   const engine = await sample(), api = demoApi(0)
   put(api, 'state', { engine })

@@ -41,7 +41,8 @@ GOOD = [
     ("save_preset", {"name": "Mine", "speeds": [0, 100]}),
     ("set_curve", {"points": [[0, 0], [60.5, 50], [100, 100]]}),
     ("set_poll", {"ms": 500}),
-    ("set_max_rpm", {"rpm": 20000}),
+    ("set_rpm_range", {"lowest": 19500, "highest": 20000}),
+    ("detect_rpm", {"on": True}),
 ]
 BAD = [
     ("set_lighting", {"enabled": True}),
@@ -82,7 +83,9 @@ BAD = [
     ("set_curve", {"points": [[0, 50], [10, 60.5]]}),
     ("set_curve", {"points": [[0, 50], 7]}),
     ("set_poll", {"ms": 499}),
-    ("set_max_rpm", {"rpm": 999}),
+    ("set_rpm_range", {"lowest": 0, "highest": 999}),
+    ("set_rpm_range", {"lowest": 5600, "highest": 6000}),
+    ("detect_rpm", {"on": 1}),
 ]
 
 

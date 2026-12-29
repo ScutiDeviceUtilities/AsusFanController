@@ -44,8 +44,11 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
     def set_poll(ms: int) -> Later:
         return ask("set_poll", ms=ms)
 
-    def set_max_rpm(rpm: int) -> Later:
-        return ask("set_max_rpm", rpm=rpm)
+    def set_rpm_range(lowest: int, highest: int) -> Later:
+        return ask("set_rpm_range", lowest=lowest, highest=highest)
+
+    def detect_rpm(on: bool) -> Later:
+        return ask("detect_rpm", on=on)
 
     def set_lighting(enabled: bool, source: Literal["cpu", "gpu", "auto"], transition: bool, brightness: int,
                      own: bool, ranges: list[list], gauge: list[list]) -> Later:
@@ -78,7 +81,8 @@ def build_methods(client: EngineClient, fans: FanState, history: History, autost
         "delete_preset": delete_preset,
         "set_curve": set_curve,
         "set_poll": set_poll,
-        "set_max_rpm": set_max_rpm,
+        "set_rpm_range": set_rpm_range,
+        "detect_rpm": detect_rpm,
         "set_lighting": set_lighting,
         "settings": settings,
         "save_settings": save_settings,

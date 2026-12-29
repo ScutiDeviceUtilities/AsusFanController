@@ -13,6 +13,9 @@ from .lighting import Lighting, saved_lighting
 
 MIN_POLL_INTERVAL_MS = 500
 MAX_POLL_INTERVAL_MS = 10000
+MIN_HIGHEST_RPM = 1000
+MAX_RPM = 20000
+MIN_RPM_SPAN = 500
 
 
 class Mode(StrEnum):
@@ -67,6 +70,7 @@ class AppConfig:
     # Full-speed RPM, used to show a % in Automatic (Default) mode, where the
     # driver reports only RPM. 6300 is the confirmed max of the original laptop.
     max_fan_rpm: int = 6300
+    min_fan_rpm: int = 3000  # where the RPM scale of the dial starts
     lighting: Lighting = field(default_factory=Lighting)
 
     @staticmethod
@@ -86,6 +90,7 @@ def save_config(path: Path, config: AppConfig) -> None:
         "poll_interval_ms": config.poll_interval_ms,
         "start_with_windows": config.start_with_windows,
         "max_fan_rpm": config.max_fan_rpm,
+        "min_fan_rpm": config.min_fan_rpm,
         "lighting": asdict(config.lighting),
     }
     # Write beside the target, then swap it in: a crash mid-write leaves only
@@ -132,6 +137,8 @@ def load_config(path: Path) -> AppConfig:
         if not curve_points:
             curve_points = list(defaults.curve_points)
 
+        highest = _positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm)
+
         return AppConfig(
             presets=presets,
             curve_points=curve_points,
@@ -142,7 +149,10 @@ def load_config(path: Path) -> AppConfig:
                 data.get("poll_interval_ms"), defaults.poll_interval_ms, MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS
             ),
             start_with_windows=data.get("start_with_windows", defaults.start_with_windows),
-            max_fan_rpm=_positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm),
+            max_fan_rpm=highest,
+            # Files from before 0.1.14 have only the highest speed.
+            min_fan_rpm=_clamped_int(data.get("min_fan_rpm"), highest // 2000 * 1000,
+                                     0, max(0, highest - MIN_RPM_SPAN)),
             lighting=saved_lighting(data.get("lighting")),
         )
     except (KeyError, TypeError, ValueError):

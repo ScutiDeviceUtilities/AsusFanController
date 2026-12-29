@@ -1,4 +1,4 @@
-"""The engine's saved settings: presets, curve, poll interval, highest RPM."""
+"""The engine's saved settings: presets, curve, poll interval, RPM range."""
 
 from __future__ import annotations
 

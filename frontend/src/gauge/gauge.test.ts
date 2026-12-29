@@ -37,14 +37,15 @@ test('the halves meet at the bottom and the top, CPU left', () => {
 })
 
 test('the RPM scale leaves out speeds that fans hardly have', () => {
-  const { marks, share } = rpmScale(6300)
+  const { marks, share } = rpmScale(3000, 6300)
   expect(marks).toEqual([3000, 3500, 4000, 4500, 5000, 5500, 6000])
   expect([0, 3000, 4650, 6300, 7000].map(share)).toEqual([0, 0, .5, 1, 1])
-  expect([rpmScale(1000).marks[0], rpmScale(20000).marks.length]).toEqual([0, 6])
+  expect([rpmScale(0, 1000).marks[0], rpmScale(10000, 20000).marks.length]).toEqual([0, 6])
+  expect(rpmScale(2600, 6700).marks).toEqual([3000, 4000, 5000, 6000])
 })
 
 test('the dial speaks its values, also without a GPU', () => {
-  const page = mount(SpeedDial, { props: { colors: COLORS, maxRpm: 6000, chips: [{ name: 'CPU', temp: 63, none: '–', rpm: 2500, speed: 'about 40 %' }, { name: 'GPU', temp: null, none: 'Off', rpm: 0, extra: null }] } })
+  const page = mount(SpeedDial, { props: { colors: COLORS, minRpm: 3000, maxRpm: 6000, chips: [{ name: 'CPU', temp: 63, none: '–', rpm: 2500, speed: 'about 40 %' }, { name: 'GPU', temp: null, none: 'Off', rpm: 0, extra: null }] } })
   expect(page.findAll('li').map((one) => one.text())).toEqual(['CPU: 63 °C, fan 2,500 RPM, about 40 %', 'GPU: Off, fan 0 RPM'])
   expect(page.findAll('.hand')).toHaveLength(3)
 })

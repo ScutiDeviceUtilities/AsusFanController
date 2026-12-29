@@ -37,12 +37,13 @@ export function dialShape(lying: boolean) {
   return { arc, at, hand, middle, number, tick }
 }
 
-/** The RPM scale starts at about half of the highest speed, because laptop fans hardly run slower. A slower fan rests at the start. */
-export function rpmScale(highest: number) {
-  const lowest = Math.floor(highest / 2000) * 1000, span = highest - lowest
+/** A slower fan rests at the start. The numbers are round, also when the ends are not. */
+export function rpmScale(lowest: number, highest: number) {
+  const span = highest - lowest
   const step = [250, 500, 1000, 2000, 5000].find((one) => span / one <= 8) ?? 5000
+  const first = Math.ceil(lowest / step) * step
   return {
-    marks: Array.from({ length: Math.floor(span / step) + 1 }, (_, index) => lowest + index * step),
+    marks: Array.from({ length: Math.floor((highest - first) / step) + 1 }, (_, index) => first + index * step),
     share: (rpm: number) => Math.min(1, Math.max(0, (rpm - lowest) / span)),
   }
 }

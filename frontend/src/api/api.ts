@@ -46,7 +46,10 @@ export interface EngineState {
   curve: CurvePoint[]
   presets: Preset[]
   pollMs: number
+  minRpm: number
   maxRpm: number
+  /** The step of the fan speed detection; null while it does not run. */
+  detecting: 'lowest' | 'highest' | null
   lighting: Lighting
 }
 /** `engine` is null while the fan engine is not running. */
@@ -90,7 +93,9 @@ export interface Api {
   deletePreset(name: string): Promise<void>
   setCurve(points: CurvePoint[]): Promise<void>
   setPoll(ms: number): Promise<void>
-  setMaxRpm(rpm: number): Promise<void>
+  setRpmRange(lowest: number, highest: number): Promise<void>
+  /** Starts or stops the detection of the lowest and highest speed. The state shows its progress. */
+  detectRpm(on: boolean): Promise<void>
   setLighting(lighting: Lighting): Promise<void>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<void>
@@ -121,7 +126,8 @@ export function hostApi({ call, on }: Host): Api {
     deletePreset: (name) => call('delete_preset', { name }),
     setCurve: (points) => call('set_curve', { points }),
     setPoll: (ms) => call('set_poll', { ms }),
-    setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
+    setRpmRange: (lowest, highest) => call('set_rpm_range', { lowest, highest }),
+    detectRpm: (enabled) => call('detect_rpm', { on: enabled }),
     setLighting: ({ error: _, splits: _splits, ...lighting }) => call('set_lighting', lighting),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),

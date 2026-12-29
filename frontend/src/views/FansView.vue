@@ -25,7 +25,7 @@ const chips = computed(() => [
     <h2 class="sr-only">Fans</h2>
     <EngineNotice />
     <div class="board">
-      <SpeedDial :chips="chips" :colors="last?.lighting.gauge ?? DEFAULT_GAUGE" :max-rpm="last?.maxRpm ?? 6300" :loading="loading" />
+      <SpeedDial :chips="chips" :colors="last?.lighting.gauge ?? DEFAULT_GAUGE" :min-rpm="last?.minRpm ?? 3000" :max-rpm="last?.maxRpm ?? 6300" :loading="loading" />
       <FanControlDialog v-if="narrow && last" :engine="last" :disabled="!usable" />
       <div v-else-if="narrow && loading" class="skeleton control-row" aria-hidden="true" />
       <HistoryPanel :poll-ms="last?.pollMs ?? 2000" />
