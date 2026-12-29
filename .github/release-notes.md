@@ -2,6 +2,9 @@ Controls the fans of ASUS laptops. Needs Windows 10 or 11 (64-bit) and MyASUS.
 
 The installer has been tested with real fans on one laptop, a TUF Gaming A16 (FA607NUG); the portable version has not. When something is wrong, copy the report on the Hardware page and send it along.
 
+## Fan speed range: not yet tested on an ASUS laptop
+`Detect` in Settings measures the lowest and highest speed of your fans, so the RPM scale on the dial and the percent in Automatic (Default) fit them. It takes up to 2.5 minutes and ends with loud full speed. Start it while the laptop is cool and idle. `Stop`, or any change of mode or speed, ends it early.
+
 ## Keyboard light: tested on one ASUS laptop
 The Keyboard page colours the keyboard by temperature. It is off at first and needs Armoury Crate, because it goes through ASUS's own Aura SDK. While it is on, effects of other Aura devices may pause; turn it off or quit the app and Armoury Crate gets the lights back. On some laptops Armoury Crate does not offer the keyboard to other apps, and the page then says so.
 The app now also finds laptop keyboards that Windows Dynamic Lighting drives, such as the one of the TUF Gaming A16. Armoury Crate offers that keyboard as one light, so it gets one colour.
